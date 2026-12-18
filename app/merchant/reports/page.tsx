@@ -7,6 +7,7 @@ import {
   RevenueChart,
 } from "@/components/merchant/charts";
 import { CsvExportButton } from "@/components/merchant/csv-export";
+import { ProfileField } from "@/components/merchant/profile-field";
 import { demo } from "@/server/demo";
 import { formatINR } from "@/lib/money";
 
@@ -18,7 +19,15 @@ export default function ReportsPage() {
     <>
       <PageHeader
         title="Reports"
-        description="Scoped to Brew & Bloom — Supela · Asia/Kolkata business day · pending/refunded orders excluded from sales"
+        description={
+          <>
+            Scoped to{" "}
+            <ProfileField field="businessName" fallback="Brew & Bloom" />
+            {" — "}
+            <ProfileField field="outletName" fallback="Supela" /> · Asia/Kolkata
+            business day · pending/refunded orders excluded from sales
+          </>
+        }
       >
         <CsvExportButton orders={demo.orders} />
       </PageHeader>

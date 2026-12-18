@@ -42,6 +42,8 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { useMerchantProfile } from "@/components/merchant/profile-store";
+import { useProfileHydrated } from "@/components/merchant/use-profile-hydrated";
 
 export type OpsArea = "merchant" | "kitchen" | "staff" | "admin";
 
@@ -150,7 +152,20 @@ export function OpsShell({
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const profile = useMerchantProfile((s) => s.profile);
+  const hydrated = useProfileHydrated();
   const cfg = navConfig[area];
+  const business =
+    area !== "admin" && hydrated && profile ? profile.businessName : cfg.title;
+  const owner = hydrated && profile ? profile.ownerName : "Kunal Singh";
+  const email =
+    hydrated && profile ? profile.email : "kunal@brewbloom.example";
+  const initials = owner
+    .split(/\s+/)
+    .map((w) => w[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
 
   const sidebar = (
     <div className="flex h-full flex-col bg-ink text-ink-foreground">
@@ -158,7 +173,9 @@ export function OpsShell({
         <Link href="/">
           <Logo variant="dark" className="h-7" />
         </Link>
-        <p className="mt-2 text-xs font-semibold">{cfg.title}</p>
+        <p className="mt-2 text-xs font-semibold" suppressHydrationWarning>
+          {business}
+        </p>
         <p className="text-[11px] text-ink-muted">{cfg.role} · demo account</p>
       </div>
       <div className="flex-1 overflow-y-auto p-3">
@@ -167,13 +184,13 @@ export function OpsShell({
       <div className="border-t border-ink-border p-3">
         <div className="flex items-center gap-2.5 rounded-lg px-2 py-1.5">
           <Avatar className="h-8 w-8">
-            <AvatarFallback className="bg-primary text-xs text-primary-foreground">KS</AvatarFallback>
+            <AvatarFallback className="bg-primary text-xs text-primary-foreground">
+              {initials}
+            </AvatarFallback>
           </Avatar>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium">Kunal Singh</p>
-            <p className="truncate text-xs text-ink-muted">
-              kunal@brewbloom.example
-            </p>
+            <p className="truncate text-sm font-medium">{owner}</p>
+            <p className="truncate text-xs text-ink-muted">{email}</p>
           </div>
         </div>
       </div>

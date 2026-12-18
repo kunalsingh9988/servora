@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { DemoSetup } from "@/components/marketing/demo-setup";
 import { DEMO_QR_TOKEN } from "@/lib/constants";
 
 export const metadata: Metadata = { title: "Demo" };
@@ -59,7 +60,12 @@ export default function DemoPage() {
         nothing is charged or sent.
       </p>
 
-      <div className="mt-8 grid gap-4 sm:grid-cols-2">
+      <DemoSetup />
+
+      <p className="mt-10 text-sm font-semibold uppercase tracking-widest text-muted-foreground">
+        Or explore every interface
+      </p>
+      <div className="mt-4 grid gap-4 sm:grid-cols-2">
         {paths.map((p) => (
           <Link key={p.href} href={p.href}>
             <Card className="h-full transition-shadow hover:shadow-md">

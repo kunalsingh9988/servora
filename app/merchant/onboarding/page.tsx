@@ -1,16 +1,27 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { CheckCircle2, Circle } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
+import { ProfileField } from "@/components/merchant/profile-field";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Launch checklist" };
 
-const steps = [
+const steps: { done: boolean; label: ReactNode; href: string }[] = [
   { done: true, label: "Business details verified", href: "/merchant/settings" },
-  { done: true, label: "Outlet created — Brew & Bloom Café, Supela", href: "/merchant/outlets" },
+  {
+    done: true,
+    label: (
+      <>
+        Outlet created — <ProfileField field="businessName" fallback="Brew &amp; Bloom Café" />,{" "}
+        <ProfileField field="outletName" fallback="Supela" />
+      </>
+    ),
+    href: "/merchant/outlets",
+  },
   { done: true, label: "Menu published (16 items, 5 categories)", href: "/merchant/menu" },
   { done: true, label: "Service points created (8 tables + counter)", href: "/merchant/service-points" },
   { done: true, label: "QR codes generated & printed", href: "/merchant/qr" },
@@ -28,7 +39,13 @@ export default function OnboardingPage() {
     <>
       <PageHeader
         title="Launch checklist"
-        description="Everything required before this outlet takes real orders"
+        description={
+          <>
+            Everything required before{" "}
+            <ProfileField field="businessName" fallback="this outlet" /> takes
+            real orders
+          </>
+        }
       />
       <Card className="max-w-2xl">
         <CardContent className="p-5">
@@ -40,8 +57,8 @@ export default function OnboardingPage() {
           </div>
           <Progress value={pct} className="mt-2" />
           <ul className="mt-5 space-y-1">
-            {steps.map((s) => (
-              <li key={s.label}>
+            {steps.map((s, i) => (
+              <li key={i}>
                 <Link
                   href={s.href}
                   className={cn(
