@@ -2,63 +2,102 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Menu as MenuIcon } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
-import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
-import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
+import {
+  Sheet,
+  SheetContent,
+  SheetTrigger,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 const links = [
   { href: "/features", label: "Features" },
   { href: "/pricing", label: "Pricing" },
   { href: "/demo", label: "Demo" },
-  { href: "/support", label: "Support" },
+  { href: "/contact", label: "Contact" },
 ];
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 md:px-12">
+    <header className="sticky top-3 z-40 px-4 md:px-6">
+      <div className="mx-auto flex h-[4.5rem] max-w-6xl items-center justify-between rounded-2xl border bg-background/85 px-5 shadow-sm backdrop-blur-xl">
         <Link href="/" className="flex items-center" aria-label="Servora home">
-          <Logo variant="light" className="h-10 dark:hidden" />
-          <Logo variant="dark" className="hidden h-10 dark:block" />
+          <Logo variant="light" className="h-12 dark:hidden" />
+          <Logo variant="dark" className="hidden h-12 dark:block" />
         </Link>
-        <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
+
+        <nav className="hidden items-center gap-7 md:flex" aria-label="Main">
           {links.map((l) => (
-            <Button key={l.href} variant="ghost" size="sm" asChild>
-              <Link href={l.href}>{l.label}</Link>
-            </Button>
+            <Link
+              key={l.href}
+              href={l.href}
+              className="text-sm font-medium text-foreground/80 transition-colors hover:text-foreground"
+            >
+              {l.label}
+            </Link>
           ))}
         </nav>
-        <div className="flex items-center gap-1">
+
+        <div className="flex items-center gap-2.5">
           <ThemeToggle />
           <Button variant="ghost" size="sm" asChild className="hidden sm:inline-flex">
             <Link href="/login">Sign in</Link>
           </Button>
-          <Button size="sm" asChild className="hidden sm:inline-flex">
-            <Link href="/demo">Try the demo</Link>
-          </Button>
+          <Link
+            href="/demo"
+            className="hidden h-10 items-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-md shadow-primary/25 transition-all hover:bg-primary/90 active:scale-[0.97] sm:inline-flex"
+          >
+            Try it free
+          </Link>
+
+          {/* mobile: circle hamburger (reference style) */}
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="md:hidden" aria-label="Open menu">
-                <MenuIcon className="h-5 w-5" />
-              </Button>
+              <button
+                aria-label="Open menu"
+                className={cn(
+                  "flex h-11 w-11 items-center justify-center rounded-full bg-ink text-ink-foreground transition-transform active:scale-95 md:hidden",
+                )}
+              >
+                <span className="flex flex-col items-center gap-[5px]">
+                  <span className="block h-[2px] w-4 rounded-full bg-current" />
+                  <span className="block h-[2px] w-4 rounded-full bg-current" />
+                </span>
+              </button>
             </SheetTrigger>
             <SheetContent side="right">
               <SheetTitle className="sr-only">Menu</SheetTitle>
-              <nav className="mt-6 flex flex-col gap-1" aria-label="Mobile">
+              <nav className="mt-8 flex flex-col gap-1" aria-label="Mobile">
                 {links.map((l) => (
-                  <Button key={l.href} variant="ghost" asChild className="justify-start" onClick={() => setOpen(false)}>
+                  <Button
+                    key={l.href}
+                    variant="ghost"
+                    asChild
+                    className="justify-start text-base"
+                    onClick={() => setOpen(false)}
+                  >
                     <Link href={l.href}>{l.label}</Link>
                   </Button>
                 ))}
-                <Button variant="ghost" asChild className="justify-start" onClick={() => setOpen(false)}>
+                <Button
+                  variant="ghost"
+                  asChild
+                  className="justify-start text-base"
+                  onClick={() => setOpen(false)}
+                >
                   <Link href="/login">Sign in</Link>
                 </Button>
-                <Button asChild className="mt-2" onClick={() => setOpen(false)}>
-                  <Link href="/demo">Try the demo</Link>
+                <Button
+                  asChild
+                  className="mt-3 rounded-full"
+                  onClick={() => setOpen(false)}
+                >
+                  <Link href="/demo">Try it free</Link>
                 </Button>
               </nav>
             </SheetContent>
