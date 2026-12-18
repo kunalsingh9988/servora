@@ -22,8 +22,8 @@ export function SiteHeader() {
     <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
         <Link href="/" className="flex items-center" aria-label="Servora home">
-          <Logo variant="light" className="h-8 dark:hidden" />
-          <Logo variant="dark" className="hidden h-8 dark:block" />
+          <Logo variant="light" className="h-10 dark:hidden" />
+          <Logo variant="dark" className="hidden h-10 dark:block" />
         </Link>
         <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
           {links.map((l) => (
