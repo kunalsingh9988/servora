@@ -62,11 +62,11 @@ export default function LandingPage() {
       <section className="relative overflow-hidden bg-background">
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 [background:radial-gradient(60rem_30rem_at_80%_-10%,var(--color-accent),transparent)]"
+          className="pointer-events-none absolute inset-0 [background:radial-gradient(60rem_30rem_at_80%_-10%,var(--color-brand-tint),transparent)]"
         />
         <div className="relative mx-auto grid max-w-6xl gap-12 px-4 py-16 md:grid-cols-2 md:items-center md:py-24">
           <div>
-            <Badge variant="secondary" className="mb-4">
+            <Badge variant="brand" className="mb-4">
               Piloting in Bhilai · Durg · Raipur
             </Badge>
             <h1 className="font-display text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
@@ -168,7 +168,7 @@ export default function LandingPage() {
             {steps.map((s) => (
               <Card key={s.n}>
                 <CardContent className="p-5">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-secondary font-display text-sm font-extrabold text-secondary-foreground">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-ink font-display text-sm font-extrabold text-ink-foreground">
                     {s.n}
                   </span>
                   <h3 className="mt-3 font-display text-lg font-bold">

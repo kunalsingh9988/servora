@@ -117,7 +117,7 @@ export function ItemDetail({ item }: { item: MenuItem }) {
                 className={cn(
                   "flex items-center justify-between rounded-lg border p-3",
                   !v.available && "opacity-50",
-                  variantId === v.id && "border-primary bg-secondary/60",
+                  variantId === v.id && "border-primary bg-brand-tint/70",
                 )}
               >
                 <span className="flex items-center gap-2.5 text-sm">
@@ -154,7 +154,7 @@ export function ItemDetail({ item }: { item: MenuItem }) {
                   className={cn(
                     "flex items-center justify-between rounded-lg border p-3",
                     !opt.available && "opacity-50",
-                    checked && "border-primary bg-secondary/60",
+                    checked && "border-primary bg-brand-tint/70",
                   )}
                 >
                   <span className="flex items-center gap-2.5 text-sm">

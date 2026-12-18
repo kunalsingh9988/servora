@@ -50,7 +50,7 @@ export function HelpView() {
               "flex flex-col items-center gap-2.5 rounded-2xl border p-5 transition-colors",
               sent.includes(ty.type)
                 ? "border-success bg-success/5"
-                : "hover:border-primary hover:bg-secondary/50",
+                : "hover:border-primary hover:bg-brand-tint/50",
             )}
           >
             <ty.icon className="h-7 w-7 text-primary dark:text-brand-lavender" />

@@ -129,8 +129,8 @@ function NavLinks({ area, onNavigate }: { area: OpsArea; onNavigate?: () => void
             className={cn(
               "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
               active
-                ? "bg-secondary text-secondary-foreground"
-                : "text-muted-foreground hover:bg-accent hover:text-foreground",
+                ? "bg-primary text-primary-foreground"
+                : "text-ink-muted hover:bg-white/10 hover:text-ink-foreground",
             )}
           >
             <Icon className="h-4 w-4 shrink-0" />
@@ -153,26 +153,25 @@ export function OpsShell({
   const cfg = navConfig[area];
 
   const sidebar = (
-    <div className="flex h-full flex-col">
-      <div className="border-b px-4 py-4">
+    <div className="flex h-full flex-col bg-ink text-ink-foreground">
+      <div className="border-b border-ink-border px-4 py-4">
         <Link href="/">
-          <Logo variant="light" className="h-7 dark:hidden" />
-          <Logo variant="dark" className="hidden h-7 dark:block" />
+          <Logo variant="dark" className="h-7" />
         </Link>
         <p className="mt-2 text-xs font-semibold">{cfg.title}</p>
-        <p className="text-[11px] text-muted-foreground">{cfg.role} · demo account</p>
+        <p className="text-[11px] text-ink-muted">{cfg.role} · demo account</p>
       </div>
       <div className="flex-1 overflow-y-auto p-3">
         <NavLinks area={area} onNavigate={() => setOpen(false)} />
       </div>
-      <div className="border-t p-3">
+      <div className="border-t border-ink-border p-3">
         <div className="flex items-center gap-2.5 rounded-lg px-2 py-1.5">
           <Avatar className="h-8 w-8">
-            <AvatarFallback>KS</AvatarFallback>
+            <AvatarFallback className="bg-primary text-xs text-primary-foreground">KS</AvatarFallback>
           </Avatar>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium">Kunal Singh</p>
-            <p className="truncate text-xs text-muted-foreground">
+            <p className="truncate text-xs text-ink-muted">
               kunal@brewbloom.example
             </p>
           </div>
@@ -185,7 +184,7 @@ export function OpsShell({
     <div className="flex min-h-dvh flex-col">
       <DemoBanner />
       <div className="flex flex-1">
-        <aside className="sticky top-0 hidden h-[calc(100dvh-28px)] w-60 shrink-0 border-r lg:block">
+        <aside className="sticky top-0 hidden h-[calc(100dvh-28px)] w-60 shrink-0 border-r border-ink-border lg:block">
           {sidebar}
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
@@ -196,7 +195,7 @@ export function OpsShell({
                   <MenuIcon className="h-5 w-5" />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left" className="w-72 p-0">
+              <SheetContent side="left" className="w-72 border-ink-border p-0">
                 <SheetTitle className="sr-only">Navigation</SheetTitle>
                 {sidebar}
               </SheetContent>

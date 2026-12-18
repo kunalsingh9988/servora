@@ -73,7 +73,7 @@ export function CheckoutView() {
             onClick={() => setMethod("COUNTER")}
             className={cn(
               "flex w-full items-start gap-3 rounded-xl border p-4 text-left",
-              method === "COUNTER" && "border-primary bg-secondary/60",
+              method === "COUNTER" && "border-primary bg-brand-tint/70",
             )}
           >
             <HandCoins className="mt-0.5 h-5 w-5 shrink-0 text-primary dark:text-brand-lavender" />

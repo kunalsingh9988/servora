@@ -6,8 +6,8 @@ import { FlaskConical } from "lucide-react";
  */
 export function DemoBanner() {
   return (
-    <div className="flex items-center justify-center gap-2 bg-foreground px-3 py-1.5 text-center text-[11px] font-medium text-background">
-      <FlaskConical className="h-3 w-3" aria-hidden />
+    <div className="flex items-center justify-center gap-2 bg-ink px-3 py-1.5 text-center text-[11px] font-medium text-ink-foreground">
+      <FlaskConical className="h-3 w-3 text-brand-lavender" aria-hidden />
       Demo preview — sample data only. Ordering, payments and sign-in are disabled until the backend ships.
     </div>
   );
