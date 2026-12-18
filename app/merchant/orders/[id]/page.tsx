@@ -8,6 +8,8 @@ import { OrderStatusBadge, PaymentStatusBadge } from "@/components/ops/status-ba
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { OrderActions } from "@/components/merchant/order-actions";
+import { ProfileGate } from "@/components/merchant/profile-gate";
+import { EmptyState } from "@/components/merchant/empty-state";
 
 export default async function OrderDetailPage({
   params,
@@ -28,6 +30,16 @@ export default async function OrderDetailPage({
         <ArrowLeft className="h-4 w-4" /> Orders
       </Link>
 
+      <ProfileGate
+        empty={
+          <EmptyState
+            icon={ArrowLeft}
+            title="No orders yet"
+            body="Your workspace has no orders — this sample order belongs to the demo café, not your restaurant."
+            cta={{ href: "/merchant/orders", label: "Back to orders" }}
+          />
+        }
+      >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold">{order.number}</h1>
@@ -126,6 +138,7 @@ export default async function OrderDetailPage({
           </Card>
         </div>
       </div>
+      </ProfileGate>
     </>
   );
 }

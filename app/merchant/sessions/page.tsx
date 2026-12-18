@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
+import { Timer } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { SessionStatusBadge } from "@/components/ops/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ProfileGate } from "@/components/merchant/profile-gate";
+import { EmptyState } from "@/components/merchant/empty-state";
 import { demo } from "@/server/demo";
 import { formatDateTime, timeAgo } from "@/lib/dates";
 import {
@@ -23,6 +26,15 @@ export default function SessionsPage() {
         title="Service sessions"
         description="Ordering requires an open session — QR alone is never enough. Closing is blocked while orders or balances are unresolved."
       />
+      <ProfileGate
+        empty={
+          <EmptyState
+            icon={Timer}
+            title="No sessions yet"
+            body="A session opens when the first guest scans a table QR. Until then your floor is quiet."
+          />
+        }
+      >
       <div className="rounded-xl border bg-card">
         <Table>
           <TableHeader>
@@ -65,6 +77,7 @@ export default function SessionsPage() {
           </TableBody>
         </Table>
       </div>
+      </ProfileGate>
     </>
   );
 }

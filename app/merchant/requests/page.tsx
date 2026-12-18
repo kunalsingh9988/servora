@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
+import { BellRing } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { RequestStatusBadge } from "@/components/ops/status-badge";
+import { ProfileGate } from "@/components/merchant/profile-gate";
+import { EmptyState } from "@/components/merchant/empty-state";
 import { demo } from "@/server/demo";
 import { timeAgo } from "@/lib/dates";
 import {
@@ -24,6 +27,15 @@ export default function RequestsPage() {
         title="Guest requests"
         description="Waiter calls, bill requests and assistance — deduplicated and cooldown-limited"
       />
+      <ProfileGate
+        empty={
+          <EmptyState
+            icon={BellRing}
+            title="No requests yet"
+            body="Waiter calls, water and bill requests from your guests will land here the moment they happen."
+          />
+        }
+      >
       <div className="rounded-xl border bg-card">
         <Table>
           <TableHeader>
@@ -56,6 +68,7 @@ export default function RequestsPage() {
           </TableBody>
         </Table>
       </div>
+      </ProfileGate>
     </>
   );
 }

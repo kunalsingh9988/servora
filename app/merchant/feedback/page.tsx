@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Star } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent } from "@/components/ui/card";
+import { ProfileGate } from "@/components/merchant/profile-gate";
+import { EmptyState } from "@/components/merchant/empty-state";
 import { demo } from "@/server/demo";
 import { timeAgo } from "@/lib/dates";
 import { cn } from "@/lib/utils";
@@ -33,6 +35,15 @@ export default function FeedbackPage() {
         title="Feedback"
         description="Private to your business — never displayed publicly by default"
       />
+      <ProfileGate
+        empty={
+          <EmptyState
+            icon={Star}
+            title="No feedback yet"
+            body="Guest ratings stay private to your business. Reviews will collect here after your first served orders."
+          />
+        }
+      >
       <div className="mb-5 flex items-center gap-4 rounded-xl border bg-card p-4">
         <p className="font-display text-3xl font-extrabold">{avg}</p>
         <div>
@@ -59,6 +70,7 @@ export default function FeedbackPage() {
           </Card>
         ))}
       </div>
+      </ProfileGate>
     </>
   );
 }

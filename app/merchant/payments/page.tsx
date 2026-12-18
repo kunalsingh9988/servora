@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
+import { CreditCard } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { PaymentStatusBadge } from "@/components/ops/status-badge";
+import { ProfileGate } from "@/components/merchant/profile-gate";
+import { EmptyState } from "@/components/merchant/empty-state";
 import { demo } from "@/server/demo";
 import { formatINR } from "@/lib/money";
 import { formatDateTime } from "@/lib/dates";
@@ -27,12 +30,23 @@ export default function PaymentsPage() {
         title="Payments"
         description="Verified provider events only — a browser redirect never marks an order paid"
       >
-        <div className="rounded-lg bg-secondary px-4 py-2 text-sm">
-          <span className="text-secondary-foreground/70">Captured: </span>
-          <span className="font-display font-bold text-secondary-foreground">
-            {formatINR(captured)}
-          </span>
-        </div>
+        <ProfileGate
+          empty={
+            <div className="rounded-lg bg-secondary px-4 py-2 text-sm">
+              <span className="text-secondary-foreground/70">Captured: </span>
+              <span className="font-display font-bold text-secondary-foreground">
+                {formatINR(0)}
+              </span>
+            </div>
+          }
+        >
+          <div className="rounded-lg bg-secondary px-4 py-2 text-sm">
+            <span className="text-secondary-foreground/70">Captured: </span>
+            <span className="font-display font-bold text-secondary-foreground">
+              {formatINR(captured)}
+            </span>
+          </div>
+        </ProfileGate>
       </PageHeader>
 
       <div className="mb-5 rounded-xl border border-warning/40 bg-warning/10 p-4 text-sm">
@@ -44,6 +58,15 @@ export default function PaymentsPage() {
         </p>
       </div>
 
+      <ProfileGate
+        empty={
+          <EmptyState
+            icon={CreditCard}
+            title="No payments yet"
+            body="Verified provider events will list here once guests pay. Pay-at-counter settlement is active for your workspace."
+          />
+        }
+      >
       <div className="rounded-xl border bg-card">
         <Table>
           <TableHeader>
@@ -84,6 +107,7 @@ export default function PaymentsPage() {
           </TableBody>
         </Table>
       </div>
+      </ProfileGate>
     </>
   );
 }

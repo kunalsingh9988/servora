@@ -6,8 +6,11 @@ import {
   PaymentSplitChart,
   RevenueChart,
 } from "@/components/merchant/charts";
+import { BarChart3 } from "lucide-react";
 import { CsvExportButton } from "@/components/merchant/csv-export";
 import { ProfileField } from "@/components/merchant/profile-field";
+import { ProfileGate } from "@/components/merchant/profile-gate";
+import { EmptyState } from "@/components/merchant/empty-state";
 import { demo } from "@/server/demo";
 import { formatINR } from "@/lib/money";
 
@@ -32,6 +35,16 @@ export default function ReportsPage() {
         <CsvExportButton orders={demo.orders} />
       </PageHeader>
 
+      <ProfileGate
+        empty={
+          <EmptyState
+            icon={BarChart3}
+            title="No data to report yet"
+            body="Revenue, order trends and top items build up after your first business day. Check back once orders start flowing."
+            cta={{ href: "/menu", label: "Place a test order" }}
+          />
+        }
+      >
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="lg:col-span-2">
           <CardHeader>
@@ -81,6 +94,7 @@ export default function ReportsPage() {
           </CardContent>
         </Card>
       </div>
+      </ProfileGate>
       <p className="mt-4 text-xs text-muted-foreground">
         Definitions: gross ordered = all submitted orders; captured = verified
         payments settled. CSV export quotes all fields and escapes spreadsheet

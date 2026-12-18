@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
+import { History } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { OrderStatusBadge, PaymentStatusBadge } from "@/components/ops/status-badge";
+import { ProfileGate } from "@/components/merchant/profile-gate";
+import { EmptyState } from "@/components/merchant/empty-state";
 import { demo } from "@/server/demo";
 import { formatINR } from "@/lib/money";
 import { formatDateTime } from "@/lib/dates";
@@ -22,6 +25,15 @@ export default function KitchenHistoryPage() {
   return (
     <>
       <PageHeader title="Ticket history" description="Completed and closed tickets" />
+      <ProfileGate
+        empty={
+          <EmptyState
+            icon={History}
+            title="No ticket history"
+            body="Completed, served and closed tickets will archive here."
+          />
+        }
+      >
       <div className="rounded-xl border bg-card">
         <Table>
           <TableHeader>
@@ -60,6 +72,7 @@ export default function KitchenHistoryPage() {
           </TableBody>
         </Table>
       </div>
+      </ProfileGate>
     </>
   );
 }

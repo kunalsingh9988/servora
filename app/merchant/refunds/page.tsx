@@ -3,6 +3,8 @@ import { Undo2 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ProfileGate } from "@/components/merchant/profile-gate";
+import { EmptyState } from "@/components/merchant/empty-state";
 import { demo } from "@/server/demo";
 import { formatINR } from "@/lib/money";
 import { formatDateTime } from "@/lib/dates";
@@ -35,6 +37,15 @@ export default function RefundsPage() {
           <Undo2 className="h-4 w-4" /> New refund
         </Button>
       </PageHeader>
+      <ProfileGate
+        empty={
+          <EmptyState
+            icon={Undo2}
+            title="No refunds yet"
+            body="Refund requests — capped at the captured amount and manager-approved — will appear here."
+          />
+        }
+      >
       <div className="rounded-xl border bg-card">
         <Table>
           <TableHeader>
@@ -73,6 +84,7 @@ export default function RefundsPage() {
           </TableBody>
         </Table>
       </div>
+      </ProfileGate>
       <p className="mt-3 text-xs text-muted-foreground">
         Sum of refunds for a payment can never exceed its captured amount;
         concurrent submissions resolve to one refund via idempotency.

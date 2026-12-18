@@ -10,6 +10,8 @@ import {
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { ProfileField } from "@/components/merchant/profile-field";
+import { ProfileGate } from "@/components/merchant/profile-gate";
+import { WorkspaceWelcome } from "@/components/merchant/workspace-welcome";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { OrderCard } from "@/components/ops/order-card";
@@ -51,6 +53,7 @@ export default function OverviewPage() {
         description="Business day in Asia/Kolkata · cancelled, refunded and pending amounts are never counted as sales"
       />
 
+      <ProfileGate empty={<WorkspaceWelcome />}>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {kpis.map((s) => (
           <Card key={s.label}>
@@ -161,6 +164,7 @@ export default function OverviewPage() {
           </Link>
         ))}
       </div>
+      </ProfileGate>
     </>
   );
 }

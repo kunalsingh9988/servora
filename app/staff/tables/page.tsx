@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { SessionStatusBadge } from "@/components/ops/status-badge";
+import { ProfileGate } from "@/components/merchant/profile-gate";
 import { demo } from "@/server/demo";
 import { formatINR } from "@/lib/money";
 import { timeAgo } from "@/lib/dates";
@@ -23,6 +24,22 @@ export default function StaffTablesPage() {
         title="Floor"
         description="Sanya Gupta · Tap a table for its session, orders and bill"
       />
+      <ProfileGate
+        empty={
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            {points.map((p) => (
+              <Card key={p.id} className="h-full">
+                <CardContent className="p-4">
+                  <p className="font-display text-base font-bold">{p.label}</p>
+                  <p className="mt-4 text-xs text-muted-foreground">
+                    Free — open a session to seat guests
+                  </p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        }
+      >
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {points.map((p) => {
           const session = demo.sessions.find((s) => s.id === p.sessionId && s.state === "OPEN");
@@ -75,6 +92,7 @@ export default function StaffTablesPage() {
           );
         })}
       </div>
+      </ProfileGate>
     </>
   );
 }

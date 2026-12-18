@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
+import { Receipt } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { BillStatusBadge } from "@/components/ops/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { ProfileGate } from "@/components/merchant/profile-gate";
+import { EmptyState } from "@/components/merchant/empty-state";
 import { demo } from "@/server/demo";
 import { formatINR } from "@/lib/money";
 import { timeAgo } from "@/lib/dates";
@@ -16,6 +19,15 @@ export default function StaffBillsPage() {
         title="Open bills"
         description="Cash settlement requires explicit permission and is audited"
       />
+      <ProfileGate
+        empty={
+          <EmptyState
+            icon={Receipt}
+            title="No open bills"
+            body="Bills consolidate once a table session has orders. Nothing is open right now."
+          />
+        }
+      >
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {demo.bills.map((b) => (
           <Card key={b.id}>
@@ -60,6 +72,7 @@ export default function StaffBillsPage() {
           </Card>
         ))}
       </div>
+      </ProfileGate>
     </>
   );
 }
