@@ -29,7 +29,7 @@ const cols = [
 export function SiteFooter() {
   return (
     <footer className="bg-ink text-ink-foreground">
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-2 md:grid-cols-4">
+      <div className="mx-auto grid max-w-6xl gap-8 px-4 md:px-12 py-12 sm:grid-cols-2 md:grid-cols-4">
         <div>
           <Logo variant="dark" className="h-10" />
           <p className="mt-3 max-w-xs text-sm text-ink-muted">

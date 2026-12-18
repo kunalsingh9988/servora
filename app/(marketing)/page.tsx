@@ -64,7 +64,7 @@ export default function LandingPage() {
           aria-hidden
           className="pointer-events-none absolute inset-0 [background:radial-gradient(60rem_30rem_at_80%_-10%,var(--color-brand-tint),transparent)]"
         />
-        <div className="relative mx-auto grid max-w-6xl gap-12 px-4 py-16 md:grid-cols-2 md:items-center md:py-24">
+        <div className="relative mx-auto grid max-w-6xl gap-12 px-4 md:px-12 py-16 md:grid-cols-2 md:items-center md:py-24">
           <div>
             <Badge variant="brand" className="mb-4">
               Piloting in Bhilai · Durg · Raipur
@@ -160,7 +160,7 @@ export default function LandingPage() {
 
       {/* How it works */}
       <section className="border-y bg-muted/40 py-14">
-        <div className="mx-auto max-w-6xl px-4">
+        <div className="mx-auto max-w-6xl px-4 md:px-12">
           <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
             From QR to served in three steps
           </h2>
@@ -184,7 +184,7 @@ export default function LandingPage() {
 
       {/* Features */}
       <section className="py-14">
-        <div className="mx-auto max-w-6xl px-4">
+        <div className="mx-auto max-w-6xl px-4 md:px-12">
           <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
             One system for the whole floor
           </h2>
@@ -212,7 +212,7 @@ export default function LandingPage() {
 
       {/* Band */}
       <section className="bg-foreground py-14 text-background dark:bg-card dark:text-card-foreground">
-        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-4 md:flex-row md:items-center">
+        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-4 md:px-12 md:flex-row md:items-center">
           <div>
             <div className="flex items-center gap-2">
               <ScanLine className="h-5 w-5 text-brand-lavender" />
@@ -248,7 +248,7 @@ export default function LandingPage() {
 
       {/* Interfaces */}
       <section className="py-14">
-        <div className="mx-auto max-w-6xl px-4">
+        <div className="mx-auto max-w-6xl px-4 md:px-12">
           <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
             Explore every interface in the demo
           </h2>

@@ -48,7 +48,7 @@ const paths = [
 
 export default function DemoPage() {
   return (
-    <div className="mx-auto max-w-4xl px-4 py-14">
+    <div className="mx-auto max-w-4xl px-4 md:px-12 py-14">
       <Badge variant="secondary">Interactive demo — sample data</Badge>
       <h1 className="mt-3 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
         Walk the whole system

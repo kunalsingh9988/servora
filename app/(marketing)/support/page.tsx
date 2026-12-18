@@ -39,7 +39,7 @@ const faqs = [
 
 export default function SupportPage() {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-14">
+    <div className="mx-auto max-w-3xl px-4 md:px-12 py-14">
       <Badge variant="secondary">Support</Badge>
       <h1 className="mt-3 font-display text-3xl font-extrabold tracking-tight">
         How can we help?

@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Contact" };
 
 export default function ContactPage() {
   return (
-    <div className="mx-auto grid max-w-5xl gap-10 px-4 py-14 md:grid-cols-2">
+    <div className="mx-auto grid max-w-5xl gap-10 px-4 md:px-12 py-14 md:grid-cols-2">
       <div>
         <h1 className="font-display text-3xl font-extrabold tracking-tight">
           Talk to us about the pilot
