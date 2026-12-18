@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Logo } from "@/components/brand/logo";
+import { LogoMark } from "@/components/brand/logo";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import {
   Sheet,
@@ -27,8 +27,8 @@ export function SiteHeader() {
     <header className="sticky top-3 z-40 px-4 md:px-6">
       <div className="mx-auto flex h-[4.5rem] max-w-6xl items-center justify-between rounded-2xl border bg-background/85 px-5 shadow-sm backdrop-blur-xl">
         <Link href="/" className="flex items-center" aria-label="Servora home">
-          <Logo variant="light" className="h-12 dark:hidden" />
-          <Logo variant="dark" className="hidden h-12 dark:block" />
+          <LogoMark variant="light" className="h-10 dark:hidden" />
+          <LogoMark variant="dark" className="hidden h-10 dark:block" />
         </Link>
 
         <nav className="hidden items-center gap-7 md:flex" aria-label="Main">
