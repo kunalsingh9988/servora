@@ -84,7 +84,7 @@ function ItemRow({ item }: { item: MenuItem }) {
                   options: [],
                   dietary: item.dietary,
                 });
-                toast.success(`${item.name} ${t("item.addToCart").toLowerCase()}ed`);
+                toast.success(`${item.name} — ${t("item.addToCart")}`);
               }}
             >
               {t("menu.add")}
