@@ -89,11 +89,11 @@ export function ScrollCompare() {
           </span>
         </div>
 
-        {/* comparison card */}
+        {/* comparison card — grid stack sizes to the taller layer */}
         <div className="relative mt-5 w-full max-w-3xl">
-          <div className="relative overflow-hidden rounded-3xl border shadow-xl">
+          <div className="grid overflow-hidden rounded-3xl border shadow-xl">
             {/* BEFORE layer */}
-            <div className="bg-secondary p-7 sm:p-10">
+            <div className="col-start-1 row-start-1 bg-secondary p-7 sm:p-10">
               <p className="font-display text-xl font-bold text-muted-foreground sm:text-2xl">
                 The old way to run the floor
               </p>
@@ -121,7 +121,7 @@ export function ScrollCompare() {
 
             {/* AFTER layer — clipped wipe */}
             <div
-              className="absolute inset-0 bg-ink p-7 text-ink-foreground sm:p-10"
+              className="col-start-1 row-start-1 bg-ink p-7 text-ink-foreground sm:p-10"
               style={{ clipPath: `inset(0 0 0 ${100 - pct}%)` }}
             >
               <p className="font-display text-xl font-bold sm:text-2xl">
