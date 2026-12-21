@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
 import { DemoBanner } from "@/components/layout/demo-banner";
-import { ThemeToggle } from "@/components/layout/theme-toggle";
 
 export default function AuthLayout({
   children,
@@ -13,10 +12,9 @@ export default function AuthLayout({
       <DemoBanner />
       <header className="flex items-center justify-between p-4">
         <Link href="/" aria-label="Servora home">
-          <Logo variant="light" className="h-7 dark:hidden" />
-          <Logo variant="dark" className="hidden h-7 dark:block" />
+          <Logo variant="light" className="h-7" />
         </Link>
-        <ThemeToggle />
+        <span />
       </header>
       <main className="flex flex-1 items-center justify-center p-4">
         {children}

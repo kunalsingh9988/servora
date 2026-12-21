@@ -17,7 +17,6 @@ import { formatINR } from "@/lib/money";
 import { DEMO_POINT_LABEL } from "@/lib/constants";
 import { DemoBanner } from "@/components/layout/demo-banner";
 import { Badge } from "@/components/ui/badge";
-import { ThemeToggle } from "@/components/layout/theme-toggle";
 
 const nav = [
   { href: "/menu", key: "nav.menu" as const, icon: UtensilsCrossed },
@@ -59,7 +58,6 @@ export function GuestShell({ children }: { children: React.ReactNode }) {
             >
               {locale === "en" ? "हिंदी" : "EN"}
             </button>
-            <ThemeToggle />
           </div>
         </div>
       </header>

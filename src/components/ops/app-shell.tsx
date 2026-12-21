@@ -32,7 +32,6 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/brand/logo";
-import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { DemoBanner } from "@/components/layout/demo-banner";
 import { Button } from "@/components/ui/button";
 import {
@@ -217,15 +216,10 @@ export function OpsShell({
                 {sidebar}
               </SheetContent>
             </Sheet>
-            <Logo variant="light" className="h-6 dark:hidden" />
-            <Logo variant="dark" className="hidden h-6 dark:block" />
-            <ThemeToggle />
+            <Logo variant="light" className="h-6" />
           </header>
           <main className="flex-1 p-4 md:p-6 lg:p-8">{children}</main>
         </div>
-      </div>
-      <div className="fixed right-4 top-12 z-40 hidden lg:block">
-        <ThemeToggle />
       </div>
     </div>
   );
