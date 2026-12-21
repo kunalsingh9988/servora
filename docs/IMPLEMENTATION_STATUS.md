@@ -49,6 +49,33 @@ for A2–A6 — with **no backend, no database, no real auth or payments**.
 - Order totals/bill balances/payment ledger are internally consistent.
 - `src/server/demo/index.ts` accessors map to the future `/api/v1` contract.
 
+### 2026-12-19 — Real onboarding wizard + browser-local live order loop
+
+Owner direction: new signups must NOT sit on autopopulated sample data —
+they onboard their real restaurant, and QR codes generate only after setup.
+
+**What exists now**
+
+- 6-step onboarding wizard (`/merchant/onboarding` when a workspace profile
+  exists): welcome → tables/service points → categories → menu items →
+  dish photos (client-side WebP compression, `src/lib/image.ts`) → QR
+  generation. Progress persists across sessions.
+- `src/components/merchant/workspace-store.ts` — three persisted stores:
+  workspace config (tables/categories/items + QR tokens), live orders
+  (guest checkout writes; merchant orders + kitchen read), guest session
+  (scanned table). Adapters expose workspace rows as spec domain types so
+  shared components render them unchanged.
+- Merchant surfaces switch on profile: menu items/categories (full CRUD,
+  photos, sold-out/availability toggles), service points, QR grid
+  (regenerate missing, rotate tokens, print sheet).
+- Guest loop end-to-end: scan `/q/wsqr_*` → owner's real menu with photos
+  + restaurant branding → cart → checkout writes `wso_*` order → merchant
+  orders list + live kitchen board update instantly → kitchen advancing
+  the ticket reflects on the guest tracking page (`/orders/wso_*`).
+- Reset on `/demo` clears workspace + orders + guest session.
+- Still browser-local (localStorage): this is the demo runtime, not the
+  backend. The same shapes map 1:1 onto the `/api/v1` contract for A1–A4.
+
 ## Milestone tracker
 
 | ID | Status | Notes |
@@ -68,7 +95,7 @@ for A2–A6 — with **no backend, no database, no real auth or payments**.
 
 ## Known gaps
 
-- All mutations are client-side demo state; nothing persists.
+- Workspace data persists browser-locally (localStorage); the real backend replaces it with tenant-scoped Postgres. Staff panel + bill flow still read fixtures in workspace mode.
 - No tests yet (Vitest/Playwright land with A1/A7).
 - Real-time status is simulated (`setTimeout`), not a channel.
 - `ONLINE_PAYMENT_ENABLED` is false everywhere — by design.
