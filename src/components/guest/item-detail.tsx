@@ -77,7 +77,11 @@ export function ItemDetail({ item }: { item: MenuItem }) {
 
   return (
     <div className="p-4">
-      <div className="flex h-40 items-center justify-center rounded-2xl bg-accent" aria-hidden>
+      <div className="relative flex h-40 items-center justify-center overflow-hidden rounded-2xl bg-accent" aria-hidden>
+        {item.imageUrl && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={item.imageUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        )}
         <span className="font-display text-4xl font-extrabold text-accent-foreground/25">
           {item.name.slice(0, 1)}
         </span>

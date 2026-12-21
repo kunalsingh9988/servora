@@ -27,12 +27,17 @@ function ItemRow({ item }: { item: MenuItem }) {
         disabled && "opacity-60",
       )}
     >
-      {/* Imagery placeholder — merchant photo slot */}
+      {/* Imagery — merchant photo when uploaded, placeholder otherwise */}
       <div
         className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-accent"
         aria-hidden
       >
-        <Leaf className="h-6 w-6 text-accent-foreground/40" />
+        {item.imageUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={item.imageUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        ) : (
+          <Leaf className="h-6 w-6 text-accent-foreground/40" />
+        )}
         {disabled && (
           <span className="absolute inset-0 flex items-center justify-center bg-foreground/60 text-[10px] font-bold uppercase tracking-wide text-background">
             {t("menu.soldOut")}

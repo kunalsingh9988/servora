@@ -8,6 +8,8 @@ import { toast } from "sonner";
 import { useLang } from "@/lib/i18n";
 import { formatINR } from "@/lib/money";
 import { useCart } from "./cart-store";
+import { useGuestSession, useLiveOrders, useWorkspace } from "@/components/merchant/workspace-store";
+import { useMerchantProfile } from "@/components/merchant/profile-store";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,6 +36,37 @@ export function CheckoutView() {
     setPlacing(true);
     // Demo: simulate server round-trip + idempotent order creation
     setTimeout(() => {
+      // Workspace guests order for real (browser-local): the ticket lands on
+      // the owner's merchant orders list and kitchen board instantly.
+      const session = useGuestSession.getState();
+      const wsState = useWorkspace.getState();
+      const ownerOrdering =
+        useMerchantProfile.getState().profile != null &&
+        wsState.items.some((i) => i.published) &&
+        !session.tableToken?.startsWith("svqr");
+      if (session.tableToken?.startsWith("wsqr_") || ownerOrdering) {
+        const fallbackTable = wsState.tables[0];
+        const order = useLiveOrders.getState().placeOrder({
+          tableToken: session.tableToken ?? "ws_direct",
+          tableLabel: session.tableLabel ?? fallbackTable?.label ?? "Counter",
+          guestName: name.trim() || undefined,
+          lines: lines.map((l) => ({
+            name: l.variantLabel ? `${l.name} (${l.variantLabel})` : l.name,
+            qty: l.qty,
+            unitPricePaise: l.unitPricePaise,
+            options: l.options,
+            notes: l.notes,
+          })),
+          subtotalPaise: subtotal,
+          taxPaise: tax,
+          totalPaise: total,
+          paymentMethod: method,
+        });
+        clear();
+        toast.success("Order sent to the kitchen");
+        router.push(`/orders/${order.token}`);
+        return;
+      }
       clear();
       toast.success("Order placed (demo)");
       router.push("/orders/tok_ord_1042");

@@ -12,21 +12,21 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { PaymentStatusBadge } from "@/components/ops/status-badge";
 
-const COLUMNS: { status: OrderStatus; label: string; accent: string }[] = [
+export const COLUMNS: { status: OrderStatus; label: string; accent: string }[] = [
   { status: "PLACED", label: "New", accent: "bg-primary" },
   { status: "ACCEPTED", label: "Accepted", accent: "bg-info" },
   { status: "PREPARING", label: "Preparing", accent: "bg-warning" },
   { status: "READY", label: "Ready", accent: "bg-success" },
 ];
 
-const NEXT: Partial<Record<OrderStatus, { label: string; to: OrderStatus }>> = {
+export const NEXT: Partial<Record<OrderStatus, { label: string; to: OrderStatus }>> = {
   PLACED: { label: "Accept", to: "ACCEPTED" },
   ACCEPTED: { label: "Start preparing", to: "PREPARING" },
   PREPARING: { label: "Mark ready", to: "READY" },
   READY: { label: "Handed off", to: "SERVED" },
 };
 
-function TicketCard({
+export function TicketCard({
   order,
   onAdvance,
   onReject,

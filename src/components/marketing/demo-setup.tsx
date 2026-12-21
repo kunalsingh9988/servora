@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { useMerchantProfile } from "@/components/merchant/profile-store";
+import { useWorkspace, useLiveOrders, useGuestSession } from "@/components/merchant/workspace-store";
 import { useProfileHydrated } from "@/components/merchant/use-profile-hydrated";
 
 const fields = [
@@ -111,6 +112,10 @@ export function DemoSetup() {
               aria-label="Reset demo workspace"
               onClick={() => {
                 resetProfile();
+                useWorkspace.getState().resetWorkspace();
+                useLiveOrders.getState().clearAll();
+                useGuestSession.getState().setTable(null, null);
+                localStorage.removeItem("servora-guest-session");
                 toast.success("Demo workspace reset");
               }}
             >

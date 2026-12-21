@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { SessionStatusBadge } from "@/components/ops/status-badge";
 import { demo } from "@/server/demo";
+import { WorkspaceServicePoints } from "@/components/merchant/workspace-points";
 import { timeAgo } from "@/lib/dates";
 
 export const metadata: Metadata = { title: "Service points" };
@@ -24,6 +25,8 @@ export default function ServicePointsPage() {
           <Plus className="h-4 w-4" /> Add point
         </Button>
       </PageHeader>
+      <WorkspaceServicePoints
+        fallback={
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {points.map((p) => {
           const session = demo.sessions.find((s) => s.id === p.sessionId);
@@ -60,6 +63,8 @@ export default function ServicePointsPage() {
           );
         })}
       </div>
+        }
+      />
     </>
   );
 }

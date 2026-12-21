@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CircleAlert, Loader2, ShieldX, UtensilsCrossed } from "lucide-react";
 import { resolveQrToken } from "@/server/demo";
+import { useGuestSession, useWorkspace } from "@/components/merchant/workspace-store";
+import { useMerchantProfile } from "@/components/merchant/profile-store";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { LogoMark } from "@/components/brand/logo";
@@ -19,7 +21,27 @@ export function QrResolver({ token }: { token: string }) {
   const [state, setState] = useState<"checking" | ReturnType<typeof resolveQrToken>>("checking");
 
   useEffect(() => {
-    const timer = setTimeout(() => setState(resolveQrToken(token)), 700);
+    const timer = setTimeout(() => {
+      // Workspace QR codes (wsqr_*) belong to the owner's own restaurant —
+      // resolve them against their tables instead of the sample fixtures.
+      if (token.startsWith("wsqr_")) {
+        const table = useWorkspace.getState().tables.find((t) => t.token === token);
+        if (!table) {
+          setState({ ok: false, reason: "REVOKED" });
+          return;
+        }
+        const businessName =
+          useMerchantProfile.getState().profile?.businessName ?? "Your restaurant";
+        useGuestSession.getState().setTable(token, table.label);
+        setState({ ok: true, outletName: businessName, pointLabel: table.label, sessionId: token });
+        return;
+      }
+      const resolved = resolveQrToken(token);
+      if (resolved.ok) {
+        useGuestSession.getState().setTable(token, resolved.pointLabel);
+      }
+      setState(resolved);
+    }, 700);
     return () => clearTimeout(timer);
   }, [token]);
 

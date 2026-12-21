@@ -1,5 +1,6 @@
 "use client";
 
+import { useMounted } from "@/lib/use-mounted";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -12,6 +13,8 @@ import {
 import { cn } from "@/lib/utils";
 import { useLang } from "@/lib/i18n";
 import { useCart } from "./cart-store";
+import { useGuestSession, useLiveOrders } from "@/components/merchant/workspace-store";
+import { useMerchantProfile } from "@/components/merchant/profile-store";
 import { demo } from "@/server/demo";
 import { formatINR } from "@/lib/money";
 import { DEMO_POINT_LABEL } from "@/lib/constants";
@@ -32,6 +35,16 @@ export function GuestShell({ children }: { children: React.ReactNode }) {
   const subtotal = useCart((s) =>
     s.lines.reduce((sum, l) => sum + l.unitPricePaise * l.qty, 0),
   );
+  const tableToken = useGuestSession((s) => s.tableToken);
+  const tableLabel = useGuestSession((s) => s.tableLabel);
+  const businessName = useMerchantProfile((s) => s.profile?.businessName);
+  const latestOrder = useLiveOrders((s) => s.orders[0]);
+  const mounted = useMounted();
+
+  const isWorkspace = mounted && tableToken?.startsWith("wsqr_");
+  const outletName = isWorkspace ? (businessName ?? "Your restaurant") : demo.outlet.name;
+  const pointLabel = isWorkspace ? (tableLabel ?? "") : DEMO_POINT_LABEL;
+  const ordersHref = isWorkspace && latestOrder ? `/orders/${latestOrder.token}` : "/orders/tok_ord_1042";
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-lg flex-col border-x">
@@ -40,11 +53,11 @@ export function GuestShell({ children }: { children: React.ReactNode }) {
         <div className="flex items-center justify-between gap-2 px-4 py-3">
           <div className="min-w-0">
             <p className="truncate font-display text-sm font-bold">
-              {demo.outlet.name}
+              {outletName}
             </p>
             <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <span className="inline-block h-1.5 w-1.5 rounded-full bg-success" />
-              {t("common.table")} · {DEMO_POINT_LABEL} ·{" "}
+              {t("common.table")} · {pointLabel} ·{" "}
               <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">
                 {t("common.demo")}
               </Badge>
@@ -87,6 +100,7 @@ export function GuestShell({ children }: { children: React.ReactNode }) {
       >
         <div className="mx-auto grid max-w-lg grid-cols-4">
           {nav.map((n) => {
+            const href = n.key === "nav.orders" ? ordersHref : n.href;
             const active =
               n.href === "/orders/tok_ord_1042"
                 ? pathname.startsWith("/orders")
@@ -94,7 +108,7 @@ export function GuestShell({ children }: { children: React.ReactNode }) {
             return (
               <Link
                 key={n.href}
-                href={n.href}
+                href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "relative flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium transition-colors",

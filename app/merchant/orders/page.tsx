@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ReceiptText } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { OrdersTable } from "@/components/merchant/orders-table";
-import { ProfileGate } from "@/components/merchant/profile-gate";
+import { LiveOrdersGate } from "@/components/merchant/live-orders-table";
 import { EmptyState } from "@/components/merchant/empty-state";
 import { demo } from "@/server/demo";
 
@@ -15,7 +15,7 @@ export default function OrdersPage() {
         title="Orders"
         description="All order rounds — each has its own lifecycle and idempotent placement"
       />
-      <ProfileGate
+      <LiveOrdersGate
         empty={
           <EmptyState
             icon={ReceiptText}
@@ -24,9 +24,8 @@ export default function OrdersPage() {
             cta={{ href: "/menu", label: "Place a test order" }}
           />
         }
-      >
-        <OrdersTable orders={demo.orders} />
-      </ProfileGate>
+        fallback={<OrdersTable orders={demo.orders} />}
+      />
     </>
   );
 }

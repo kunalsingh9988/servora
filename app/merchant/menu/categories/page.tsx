@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { MenuTabs } from "@/components/merchant/menu-tabs";
+import { WorkspaceCategories } from "@/components/merchant/workspace-menu";
 import { demo } from "@/server/demo";
 
 export const metadata: Metadata = { title: "Menu categories" };
@@ -18,6 +19,8 @@ export default function CategoriesPage() {
         </Button>
       </PageHeader>
       <MenuTabs />
+      <WorkspaceCategories
+        fallback={
       <div className="max-w-2xl space-y-2">
         {cats.map((c) => (
           <div
@@ -40,6 +43,8 @@ export default function CategoriesPage() {
           </div>
         ))}
       </div>
+        }
+      />
     </>
   );
 }

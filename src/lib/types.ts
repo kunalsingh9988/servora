@@ -109,6 +109,8 @@ export interface MenuItem {
   available: boolean;
   published: boolean;
   allergens?: string[];
+  /** compressed image (dataURL in demo workspace, CDN url in production) */
+  imageUrl?: string;
   variants?: Variant[];
   optionGroups?: OptionGroup[];
   soldOut?: boolean;

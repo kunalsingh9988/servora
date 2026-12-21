@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ChefHat } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { KitchenBoard } from "@/components/kitchen/kitchen-board";
-import { ProfileGate } from "@/components/merchant/profile-gate";
+import { LiveKitchenGate } from "@/components/kitchen/live-kitchen-board";
 import { EmptyState } from "@/components/merchant/empty-state";
 import { kitchenTickets } from "@/server/demo";
 
@@ -15,7 +15,7 @@ export default function KitchenPage() {
         title="Live tickets"
         description="Accept → prepare → ready. Status + text cues, reconnect-safe."
       />
-      <ProfileGate
+      <LiveKitchenGate
         empty={
           <EmptyState
             icon={ChefHat}
@@ -23,9 +23,8 @@ export default function KitchenPage() {
             body="Live tickets land on this board the moment a guest places an order — nothing has been ordered at your workspace yet."
           />
         }
-      >
-        <KitchenBoard initialOrders={kitchenTickets()} />
-      </ProfileGate>
+        fallback={<KitchenBoard initialOrders={kitchenTickets()} />}
+      />
     </>
   );
 }
