@@ -105,11 +105,11 @@ export default function LandingPage() {
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <PillCta href="/demo">
-                Get started now
+                Try free demo
                 <ArrowRight className="h-4 w-4" />
               </PillCta>
-              <PillCta href="/q/svqr_k7Xm2pQ9vL4nR8tB" variant="ink">
-                View demo
+              <PillCta href="#how-it-works" variant="ink">
+                See how it works
               </PillCta>
             </div>
           </Reveal>
@@ -304,7 +304,7 @@ export default function LandingPage() {
       </section>
 
       {/* ── How it works ─────────────────────────────────── */}
-      <section className="py-20 md:py-28">
+      <section className="scroll-mt-24 py-20 md:py-28" id="how-it-works">
         <div className="mx-auto max-w-6xl px-4 md:px-12">
           <SectionHead
             eyebrow="How it works"
