@@ -196,12 +196,16 @@
 
 html {
   scroll-behavior: smooth;
+  /* Hard guard: nothing may ever push the page wider than the viewport.
+     `clip` (not `hidden`) so position:sticky descendants keep working. */
+  overflow-x: clip;
 }
 
 body {
   background: var(--color-background);
   color: var(--color-foreground);
   font-family: var(--font-sans);
+  overflow-x: clip;
 }
 
 /* Visible focus for keyboard users (WCAG 2.2 AA) */

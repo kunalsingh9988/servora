@@ -22,7 +22,7 @@ export function Marquee({
   pauseOnHover?: boolean;
 }) {
   return (
-    <div className={cn("overflow-hidden", className)}>
+    <div className={cn("min-w-0 max-w-full overflow-hidden [contain:inline-size]", className)}>
       <div
         className={cn(
           "flex w-max animate-marquee items-center",

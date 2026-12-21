@@ -248,19 +248,19 @@ function AlertsCard() {
 export function FeatureShowcase() {
   return (
     <div className="grid gap-4 md:grid-cols-6">
-      <div className="min-h-[26rem] md:col-span-3">
+      <div className="min-h-[26rem] min-w-0 md:col-span-3">
         <KdsCard />
       </div>
-      <div className="min-h-[26rem] md:col-span-3">
+      <div className="min-h-[26rem] min-w-0 md:col-span-3">
         <ChartCard />
       </div>
-      <div className="min-h-[24rem] md:col-span-2">
+      <div className="min-h-[24rem] min-w-0 md:col-span-2">
         <MenuCard />
       </div>
-      <div className="min-h-[24rem] md:col-span-2">
+      <div className="min-h-[24rem] min-w-0 md:col-span-2">
         <RoutingCard />
       </div>
-      <div className="min-h-[24rem] md:col-span-2">
+      <div className="min-h-[24rem] min-w-0 md:col-span-2">
         <AlertsCard />
       </div>
     </div>
