@@ -5,6 +5,45 @@ Statuses: NOT_STARTED / IN_PROGRESS / BLOCKED / VERIFIED
 
 ## Sessions
 
+### 2026-12-23 — Supabase backend wired (schema application pending)
+
+The owner supplied live Supabase credentials (new-style `sb_publishable` /
+`sb_secret` keys — the legacy JWT keys on the project are inactive). The
+localStorage demo runtime is removed; the app now runs on the real backend:
+
+- **Auth**: email/password sign-in/up with real sessions (@supabase/ssr
+  browser/server/middleware clients), sign-out in staff chrome, identity
+  (owner/outlet/business) rendered from live membership rows.
+- **Provisioning**: first login materialises tenant + primary outlet +
+  owner membership from signup metadata (`src/server/provision.ts`).
+- **Onboarding wizard** writes service points, categories, items, photos
+  (Supabase Storage `menu-images` bucket) and generates per-table QR tokens
+  — all Postgres rows under RLS.
+- **Guest loop**: `/q/[token]` is now a route handler — resolves the QR
+  server-side, sets `sv_point`/`sv_table`/`sv_outlet` cookies, and ordering
+  flows through service-role API routes (`POST /api/orders`,
+  `GET /api/orders/[token]`). Guests never touch the database directly;
+  prices are re-quoted server-side and order numbers allocate atomically
+  per outlet-day (`next_order_number`).
+- **Realtime**: kitchen board + merchant orders subscribe to postgres
+  changes on `orders` (RLS-scoped to the signed-in tenant).
+- **Menu/service-points/QR management**: real CRUD against the live tables.
+- Sample-café fixtures still render for signed-out visitors; signed-in
+  merchants see honest empty states (`ProfileGate` is now auth-driven).
+
+**Schema**: `supabase/schema.sql` (idempotent — 8 tables, RLS policies,
+realtime publication, storage bucket) + `scripts/apply-schema.mjs`
+(`SUPABASE_DB_PASSWORD=… node scripts/apply-schema.mjs`, tries direct host
+then poolers). **BLOCKED: the project's database password was never
+provided and the project isn't visible in the dashboard org currently
+logged in — needs either the password or a Management API personal access
+token.**
+
+Verified without schema so far: real login → session cookie → sidebar
+identity → honest empty states; production build passes; env vars set in
+Vercel (production/preview/development).
+
+
 ### 2026-12-18 — Frontend foundation (owner-assigned, supersedes strict A0 order)
 
 The owner requested: *"Only build the front end for now; backend later."*
