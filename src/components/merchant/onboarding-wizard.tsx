@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
   ArrowLeft,
@@ -21,10 +22,8 @@ import {
 import { cn } from "@/lib/utils";
 import { formatINR } from "@/lib/money";
 import { compressImage } from "@/lib/image";
+import { createClient } from "@/lib/supabase/client";
 import type { DietaryFlag, PointType } from "@/lib/types";
-import { useMerchantProfile } from "@/components/merchant/profile-store";
-import { useWorkspace } from "@/components/merchant/workspace-store";
-import { useProfileHydrated } from "@/components/merchant/use-profile-hydrated";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -51,37 +50,41 @@ const STEPS = [
 
 const CATEGORY_SUGGESTIONS = ["Starters", "Mains", "Breads & Rice", "Desserts", "Beverages"];
 
+export interface WizardData {
+  outletId: string;
+  businessName: string;
+  points: { id: string; label: string; type: string; seats: number; qrToken: string | null }[];
+  categories: { id: string; name: string; sortOrder: number }[];
+  items: {
+    id: string;
+    categoryId: string;
+    name: string;
+    description: string;
+    pricePaise: number;
+    dietary: DietaryFlag;
+    imagePath: string | null;
+  }[];
+}
+
 function parseRupees(v: string): number {
   const n = Math.round(parseFloat(v.replace(/[^\d.]/g, "")) * 100);
   return Number.isFinite(n) ? n : 0;
 }
 
-export function OnboardingWizard() {
-  const hydrated = useProfileHydrated();
-  if (!hydrated) {
-    return (
-      <Card className="mt-6">
-        <CardContent className="p-6">
-          <div className="h-6 w-64 animate-pulse rounded bg-muted" />
-          <div className="mt-4 h-40 animate-pulse rounded-xl bg-muted" />
-        </CardContent>
-      </Card>
-    );
-  }
-  // Inner mounts only after the persisted workspace has loaded, so the
-  // step state initialises from the real saved progress.
-  return <WizardInner />;
-}
+const qrToken = () =>
+  `wsqr_${crypto.randomUUID().replace(/-/g, "").slice(0, 20)}`;
 
-function WizardInner() {
-  const profile = useMerchantProfile((s) => s.profile);
-  const ws = useWorkspace();
-  const [step, setStep] = useState(ws.wizardStep);
+/**
+ * The real onboarding wizard — every step writes straight to Supabase with
+ * the owner's session (RLS-scoped to their tenant). Progress is durable:
+ * leaving and returning resumes where they stopped.
+ */
+export function OnboardingWizard({ initial, step: initialStep }: { initial: WizardData; step: number }) {
+  const [step, setStep] = useState(initialStep);
 
   function go(next: number) {
     const clamped = Math.max(0, Math.min(STEPS.length - 1, next));
     setStep(clamped);
-    ws.setWizardStep(clamped);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -89,7 +92,6 @@ function WizardInner() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      {/* Stepper */}
       <div className="mb-6">
         <div className="flex items-center justify-between text-sm">
           <p className="font-semibold">
@@ -129,18 +131,16 @@ function WizardInner() {
         </div>
       </div>
 
-      {step === 0 && <WelcomeStep onNext={() => go(1)} businessName={profile?.businessName ?? "your restaurant"} />}
-      {step === 1 && <TablesStep onNext={() => go(2)} onBack={() => go(0)} />}
-      {step === 2 && <CategoriesStep onNext={() => go(3)} onBack={() => go(1)} />}
-      {step === 3 && <ItemsStep onNext={() => go(4)} onBack={() => go(2)} />}
-      {step === 4 && <PhotosStep onNext={() => go(5)} onBack={() => go(3)} />}
-      {step === 5 && <QrStep onBack={() => go(4)} />}
+      {step === 0 && <WelcomeStep onNext={() => go(1)} businessName={initial.businessName} />}
+      {step === 1 && <TablesStep data={initial} onNext={() => go(2)} onBack={() => go(0)} />}
+      {step === 2 && <CategoriesStep data={initial} onNext={() => go(3)} onBack={() => go(1)} />}
+      {step === 3 && <ItemsStep data={initial} onNext={() => go(4)} onBack={() => go(2)} />}
+      {step === 4 && <PhotosStep data={initial} onNext={() => go(5)} onBack={() => go(3)} />}
+      {step === 5 && <QrStep data={initial} onBack={() => go(4)} />}
     </div>
   );
 }
 
-/* ---------------------------------------------------------------- */
-/* Step 0 — welcome                                                  */
 /* ---------------------------------------------------------------- */
 
 function WelcomeStep({ onNext, businessName }: { onNext: () => void; businessName: string }) {
@@ -156,8 +156,7 @@ function WelcomeStep({ onNext, businessName }: { onNext: () => void; businessNam
         <p className="mt-2 max-w-md text-sm text-muted-foreground">
           Five quick steps: your tables, your menu, photos of your dishes — and
           we finish by generating the QR codes your guests will scan to order.
-          Everything you enter here is real data for your workspace, nothing is
-          prefilled.
+          Everything saves as you go.
         </p>
         <div className="mt-6 grid w-full gap-2 text-left sm:grid-cols-2">
           {[
@@ -184,28 +183,80 @@ function WelcomeStep({ onNext, businessName }: { onNext: () => void; businessNam
 }
 
 /* ---------------------------------------------------------------- */
-/* Step 1 — tables                                                   */
-/* ---------------------------------------------------------------- */
 
-function TablesStep({ onNext, onBack }: { onNext: () => void; onBack: () => void }) {
-  const tables = useWorkspace((s) => s.tables);
-  const addTables = useWorkspace((s) => s.addTables);
-  const addTable = useWorkspace((s) => s.addTable);
-  const removeTable = useWorkspace((s) => s.removeTable);
+function TablesStep({
+  data,
+  onNext,
+  onBack,
+}: {
+  data: WizardData;
+  onNext: () => void;
+  onBack: () => void;
+}) {
+  const router = useRouter();
+  const [points, setPoints] = useState(data.points);
   const [count, setCount] = useState("8");
   const [prefix, setPrefix] = useState("Table");
   const [seats, setSeats] = useState("4");
   const [customLabel, setCustomLabel] = useState("");
   const [customType, setCustomType] = useState<PointType>("COUNTER");
+  const [busy, setBusy] = useState(false);
 
-  function quickAdd() {
+  async function quickAdd() {
     const n = parseInt(count, 10);
     if (!Number.isFinite(n) || n < 1 || n > 60) {
       toast.error("Enter a count between 1 and 60");
       return;
     }
-    addTables(n, "TABLE", prefix.trim() || "Table", parseInt(seats, 10) || 4);
-    toast.success(`${n} ${prefix.trim() || "table"}s added`);
+    setBusy(true);
+    const supabase = createClient();
+    const start = points.filter((p) => p.type === "TABLE").length;
+    const rows = Array.from({ length: n }, (_, i) => ({
+      outlet_id: data.outletId,
+      type: "TABLE",
+      label: `${prefix.trim() || "Table"} ${start + i + 1}`,
+      seats: parseInt(seats, 10) || 4,
+    }));
+    const { data: inserted, error } = await supabase.from("service_points").insert(rows).select();
+    setBusy(false);
+    if (error) return toast.error("Couldn't save — check your connection");
+    setPoints((p) => [
+      ...p,
+      ...(inserted ?? []).map((r) => ({ id: r.id, label: r.label, type: r.type, seats: r.seats, qrToken: r.qr_token })),
+    ]);
+    toast.success(`${n} tables added`);
+    router.refresh();
+  }
+
+  async function addCustom() {
+    if (!customLabel.trim()) return toast.error("Give the point a label");
+    setBusy(true);
+    const supabase = createClient();
+    const { data: inserted, error } = await supabase
+      .from("service_points")
+      .insert({
+        outlet_id: data.outletId,
+        type: customType,
+        label: customLabel.trim(),
+        seats: customType === "COUNTER" ? 0 : 2,
+      })
+      .select()
+      .single();
+    setBusy(false);
+    if (error) return toast.error("Couldn't save — try again");
+    setPoints((p) => [...p, { id: inserted.id, label: inserted.label, type: inserted.type, seats: inserted.seats, qrToken: inserted.qr_token }]);
+    setCustomLabel("");
+    toast.success("Service point added");
+    router.refresh();
+  }
+
+  async function remove(id: string, label: string) {
+    const supabase = createClient();
+    const { error } = await supabase.from("service_points").delete().eq("id", id);
+    if (error) return toast.error("Couldn't remove — try again");
+    setPoints((p) => p.filter((x) => x.id !== id));
+    toast.success(`${label} removed`);
+    router.refresh();
   }
 
   return (
@@ -233,7 +284,7 @@ function TablesStep({ onNext, onBack }: { onNext: () => void; onBack: () => void
               <Input id="ob-seats" inputMode="numeric" value={seats} onChange={(e) => setSeats(e.target.value)} />
             </div>
           </div>
-          <Button className="mt-3" size="sm" onClick={quickAdd}>
+          <Button className="mt-3" size="sm" onClick={quickAdd} disabled={busy}>
             <Plus className="h-4 w-4" /> Add {count || "…"} tables
           </Button>
         </div>
@@ -260,30 +311,19 @@ function TablesStep({ onNext, onBack }: { onNext: () => void; onBack: () => void
                 <SelectItem value="ROOM">Room</SelectItem>
               </SelectContent>
             </Select>
-            <Button
-              variant="outline"
-              onClick={() => {
-                if (!customLabel.trim()) {
-                  toast.error("Give the point a label");
-                  return;
-                }
-                addTable(customLabel.trim(), customType, customType === "COUNTER" ? 0 : 2);
-                setCustomLabel("");
-                toast.success("Service point added");
-              }}
-            >
+            <Button variant="outline" onClick={addCustom} disabled={busy}>
               <Plus className="h-4 w-4" /> Add point
             </Button>
           </div>
         </div>
 
-        {tables.length > 0 && (
+        {points.length > 0 && (
           <div className="mt-4">
             <p className="text-sm font-semibold">
-              Your service points <Badge variant="muted" className="ml-1">{tables.length}</Badge>
+              Your service points <Badge variant="muted" className="ml-1">{points.length}</Badge>
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
-              {tables.map((t) => (
+              {points.map((t) => (
                 <span
                   key={t.id}
                   className="inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1.5 text-sm"
@@ -291,7 +331,7 @@ function TablesStep({ onNext, onBack }: { onNext: () => void; onBack: () => void
                   {t.label}
                   <span className="text-[10px] uppercase text-muted-foreground">{t.type.toLowerCase()}</span>
                   <button
-                    onClick={() => removeTable(t.id)}
+                    onClick={() => remove(t.id, t.label)}
                     className="text-muted-foreground transition-colors hover:text-destructive"
                     aria-label={`Remove ${t.label}`}
                   >
@@ -306,7 +346,7 @@ function TablesStep({ onNext, onBack }: { onNext: () => void; onBack: () => void
         <StepNav
           onBack={onBack}
           onNext={() => {
-            if (tables.length === 0) {
+            if (points.length === 0) {
               toast.error("Add at least one table or counter to continue");
               return;
             }
@@ -320,24 +360,46 @@ function TablesStep({ onNext, onBack }: { onNext: () => void; onBack: () => void
 }
 
 /* ---------------------------------------------------------------- */
-/* Step 2 — categories                                               */
-/* ---------------------------------------------------------------- */
 
-function CategoriesStep({ onNext, onBack }: { onNext: () => void; onBack: () => void }) {
-  const categories = useWorkspace((s) => s.categories);
-  const addCategory = useWorkspace((s) => s.addCategory);
-  const removeCategory = useWorkspace((s) => s.removeCategory);
+function CategoriesStep({
+  data,
+  onNext,
+  onBack,
+}: {
+  data: WizardData;
+  onNext: () => void;
+  onBack: () => void;
+}) {
+  const router = useRouter();
+  const [categories, setCategories] = useState(data.categories);
   const [name, setName] = useState("");
 
-  function add(n: string) {
+  async function add(n: string) {
     const v = n.trim();
     if (!v) return;
     if (categories.some((c) => c.name.toLowerCase() === v.toLowerCase())) {
       toast.error(`"${v}" already exists`);
       return;
     }
-    addCategory(v);
+    const supabase = createClient();
+    const { data: inserted, error } = await supabase
+      .from("menu_categories")
+      .insert({ outlet_id: data.outletId, name: v, sort_order: categories.length + 1 })
+      .select()
+      .single();
+    if (error) return toast.error("Couldn't save — try again");
+    setCategories((c) => [...c, { id: inserted.id, name: inserted.name, sortOrder: inserted.sort_order }]);
     setName("");
+    router.refresh();
+  }
+
+  async function remove(id: string, catName: string) {
+    const supabase = createClient();
+    const { error } = await supabase.from("menu_categories").delete().eq("id", id);
+    if (error) return toast.error("Couldn't remove — try again");
+    setCategories((c) => c.filter((x) => x.id !== id));
+    toast.success(`${catName} removed (its items went with it)`);
+    router.refresh();
   }
 
   return (
@@ -387,7 +449,7 @@ function CategoriesStep({ onNext, onBack }: { onNext: () => void; onBack: () => 
                 <span className="font-display text-xs font-bold text-muted-foreground">{i + 1}</span>
                 <span className="flex-1 text-sm font-medium">{c.name}</span>
                 <button
-                  onClick={() => removeCategory(c.id)}
+                  onClick={() => remove(c.id, c.name)}
                   className="text-muted-foreground transition-colors hover:text-destructive"
                   aria-label={`Remove ${c.name}`}
                 >
@@ -415,39 +477,71 @@ function CategoriesStep({ onNext, onBack }: { onNext: () => void; onBack: () => 
 }
 
 /* ---------------------------------------------------------------- */
-/* Step 3 — items                                                    */
-/* ---------------------------------------------------------------- */
 
-function ItemsStep({ onNext, onBack }: { onNext: () => void; onBack: () => void }) {
-  const categories = useWorkspace((s) => s.categories);
-  const items = useWorkspace((s) => s.items);
-  const addItem = useWorkspace((s) => s.addItem);
-  const removeItem = useWorkspace((s) => s.removeItem);
-
+function ItemsStep({
+  data,
+  onNext,
+  onBack,
+}: {
+  data: WizardData;
+  onNext: () => void;
+  onBack: () => void;
+}) {
+  const router = useRouter();
+  const [items, setItems] = useState(data.items);
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
-  const [categoryId, setCategoryId] = useState(categories[0]?.id ?? "");
+  const [categoryId, setCategoryId] = useState(data.categories[0]?.id ?? "");
   const [dietary, setDietary] = useState<DietaryFlag>("VEG");
   const [description, setDescription] = useState("");
 
-  const cat = categories.find((c) => c.id === categoryId) ?? categories[0];
+  const cat = data.categories.find((c) => c.id === categoryId) ?? data.categories[0];
 
-  function add() {
+  async function add() {
     const pricePaise = parseRupees(price);
     if (!name.trim()) return toast.error("Give the dish a name");
     if (!cat) return toast.error("Pick a category");
     if (pricePaise <= 0) return toast.error("Enter a price above ₹0");
-    addItem({
-      categoryId: cat.id,
-      name: name.trim(),
-      description: description.trim(),
-      pricePaise,
-      dietary,
-    });
+    const supabase = createClient();
+    const { data: inserted, error } = await supabase
+      .from("menu_items")
+      .insert({
+        outlet_id: data.outletId,
+        category_id: cat.id,
+        name: name.trim(),
+        description: description.trim(),
+        price_paise: pricePaise,
+        dietary,
+      })
+      .select()
+      .single();
+    if (error) return toast.error("Couldn't save — try again");
+    setItems((it) => [
+      ...it,
+      {
+        id: inserted.id,
+        categoryId: inserted.category_id,
+        name: inserted.name,
+        description: inserted.description,
+        pricePaise: inserted.price_paise,
+        dietary: inserted.dietary as DietaryFlag,
+        imagePath: inserted.image_path,
+      },
+    ]);
+    toast.success(`${name.trim()} added to ${cat.name}`);
     setName("");
     setPrice("");
     setDescription("");
-    toast.success(`${name.trim()} added to ${cat.name}`);
+    router.refresh();
+  }
+
+  async function remove(id: string, itemName: string) {
+    const supabase = createClient();
+    const { error } = await supabase.from("menu_items").delete().eq("id", id);
+    if (error) return toast.error("Couldn't remove — try again");
+    setItems((it) => it.filter((x) => x.id !== id));
+    toast.success(`${itemName} removed`);
+    router.refresh();
   }
 
   return (
@@ -487,7 +581,7 @@ function ItemsStep({ onNext, onBack }: { onNext: () => void; onBack: () => void 
               <Select value={cat?.id} onValueChange={setCategoryId}>
                 <SelectTrigger aria-label="Category"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {categories.map((c) => (
+                  {data.categories.map((c) => (
                     <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
                   ))}
                 </SelectContent>
@@ -520,12 +614,12 @@ function ItemsStep({ onNext, onBack }: { onNext: () => void; onBack: () => void 
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium">{i.name}</span>
                     <span className="text-xs text-muted-foreground">
-                      {categories.find((c) => c.id === i.categoryId)?.name ?? "—"} · {i.dietary.toLowerCase().replace("_", "-")}
+                      {data.categories.find((c) => c.id === i.categoryId)?.name ?? "—"} · {i.dietary.toLowerCase().replace("_", "-")}
                     </span>
                   </span>
                   <span className="text-sm font-semibold">{formatINR(i.pricePaise)}</span>
                   <button
-                    onClick={() => removeItem(i.id)}
+                    onClick={() => remove(i.id, i.name)}
                     className="text-muted-foreground transition-colors hover:text-destructive"
                     aria-label={`Remove ${i.name}`}
                   >
@@ -554,16 +648,29 @@ function ItemsStep({ onNext, onBack }: { onNext: () => void; onBack: () => void 
 }
 
 /* ---------------------------------------------------------------- */
-/* Step 4 — photos                                                   */
-/* ---------------------------------------------------------------- */
 
-function PhotosStep({ onNext, onBack }: { onNext: () => void; onBack: () => void }) {
-  const items = useWorkspace((s) => s.items);
-  const updateItem = useWorkspace((s) => s.updateItem);
+function PhotosStep({
+  data,
+  onNext,
+  onBack,
+}: {
+  data: WizardData;
+  onNext: () => void;
+  onBack: () => void;
+}) {
+  const router = useRouter();
+  const [items, setItems] = useState(data.items);
   const [busy, setBusy] = useState<string | null>(null);
   const inputRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
-  const withPhoto = items.filter((i) => i.imageDataUrl).length;
+  const withPhoto = items.filter((i) => i.imagePath).length;
+  const publicUrl = (path: string) =>
+    `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/menu-images/${path}`;
+
+  async function dataUrlToBlob(dataUrl: string): Promise<Blob> {
+    const res = await fetch(dataUrl);
+    return res.blob();
+  }
 
   async function pick(itemId: string, file: File | undefined) {
     if (!file) return;
@@ -573,14 +680,34 @@ function PhotosStep({ onNext, onBack }: { onNext: () => void; onBack: () => void
     }
     setBusy(itemId);
     try {
-      const dataUrl = await compressImage(file);
-      updateItem(itemId, { imageDataUrl: dataUrl });
+      const compressed = await compressImage(file);
+      const blob = await dataUrlToBlob(compressed);
+      const supabase = createClient();
+      const path = `${data.outletId}/${itemId}.webp`;
+      const { error: uerr } = await supabase.storage
+        .from("menu-images")
+        .upload(path, blob, { contentType: "image/webp", upsert: true });
+      if (uerr) throw uerr;
+      const { error: derr } = await supabase
+        .from("menu_items")
+        .update({ image_path: path })
+        .eq("id", itemId);
+      if (derr) throw derr;
+      setItems((it) => it.map((x) => (x.id === itemId ? { ...x, imagePath: path } : x)));
       toast.success("Photo added");
+      router.refresh();
     } catch {
-      toast.error("Couldn't process that image — try another one");
+      toast.error("Couldn't upload that image — try another one");
     } finally {
       setBusy(null);
     }
+  }
+
+  async function removePhoto(itemId: string) {
+    const supabase = createClient();
+    await supabase.from("menu_items").update({ image_path: null }).eq("id", itemId);
+    setItems((it) => it.map((x) => (x.id === itemId ? { ...x, imagePath: null } : x)));
+    router.refresh();
   }
 
   return (
@@ -599,13 +726,13 @@ function PhotosStep({ onNext, onBack }: { onNext: () => void; onBack: () => void
                 onClick={() => inputRefs.current[i.id]?.click()}
                 className={cn(
                   "relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border-2 border-dashed bg-muted/40 text-muted-foreground transition-colors hover:border-primary hover:text-primary",
-                  i.imageDataUrl && "border-solid border-transparent",
+                  i.imagePath && "border-solid border-transparent",
                 )}
-                aria-label={i.imageDataUrl ? `Change photo for ${i.name}` : `Add photo for ${i.name}`}
+                aria-label={i.imagePath ? `Change photo for ${i.name}` : `Add photo for ${i.name}`}
               >
-                {i.imageDataUrl ? (
+                {i.imagePath ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={i.imageDataUrl} alt="" className="h-full w-full object-cover" />
+                  <img src={publicUrl(i.imagePath)} alt="" className="h-full w-full object-cover" />
                 ) : busy === i.id ? (
                   <span className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
                 ) : (
@@ -624,12 +751,12 @@ function PhotosStep({ onNext, onBack }: { onNext: () => void; onBack: () => void
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{i.name}</p>
                 <p className="text-xs text-muted-foreground">
-                  {i.imageDataUrl ? "Photo added — tap to replace" : "No photo yet"}
+                  {i.imagePath ? "Photo added — tap to replace" : "No photo yet"}
                 </p>
               </div>
-              {i.imageDataUrl && (
+              {i.imagePath && (
                 <button
-                  onClick={() => updateItem(i.id, { imageDataUrl: null })}
+                  onClick={() => removePhoto(i.id)}
                   className="text-muted-foreground transition-colors hover:text-destructive"
                   aria-label={`Remove photo for ${i.name}`}
                 >
@@ -652,34 +779,50 @@ function PhotosStep({ onNext, onBack }: { onNext: () => void; onBack: () => void
 }
 
 /* ---------------------------------------------------------------- */
-/* Step 5 — review + QR generation                                   */
-/* ---------------------------------------------------------------- */
 
-function QrStep({ onBack }: { onBack: () => void }) {
-  const tables = useWorkspace((s) => s.tables);
-  const categories = useWorkspace((s) => s.categories);
-  const items = useWorkspace((s) => s.items);
-  const generateQrs = useWorkspace((s) => s.generateQrs);
-  const qrGeneratedAt = useWorkspace((s) => s.qrGeneratedAt);
-  const profile = useMerchantProfile((s) => s.profile);
+function QrStep({ data, onBack }: { data: WizardData; onBack: () => void }) {
+  const router = useRouter();
+  const [done, setDone] = useState(data.points.every((p) => p.qrToken) && data.points.length > 0);
+  const [busy, setBusy] = useState(false);
 
-  const ready = tables.length > 0 && categories.length > 0 && items.length > 0;
+  const ready = data.points.length > 0 && data.categories.length > 0 && data.items.length > 0;
+
+  async function generate() {
+    setBusy(true);
+    const supabase = createClient();
+    for (const p of data.points) {
+      if (p.qrToken) continue;
+      const { error } = await supabase
+        .from("service_points")
+        .update({ qr_token: qrToken() })
+        .eq("id", p.id);
+      if (error) {
+        setBusy(false);
+        toast.error("Couldn't generate — try again");
+        return;
+      }
+    }
+    setBusy(false);
+    setDone(true);
+    toast.success("QR codes generated — print them from the QR page");
+    router.refresh();
+  }
 
   return (
     <Card>
       <CardContent className="p-6">
-        {!qrGeneratedAt ? (
+        {!done ? (
           <>
             <h2 className="font-display text-xl font-bold">Review &amp; go live</h2>
             <p className="mt-1 text-sm text-muted-foreground">
               Everything checks out — generate your QR codes and{" "}
-              {profile?.businessName ?? "your restaurant"} is ready for its first order.
+              {data.businessName} is ready for its first order.
             </p>
             <div className="mt-5 grid gap-2 sm:grid-cols-3">
               {[
-                { n: tables.length, label: "service points" },
-                { n: items.length, label: "menu items" },
-                { n: items.filter((i) => i.imageDataUrl).length, label: "with photos" },
+                { n: data.points.length, label: "service points" },
+                { n: data.items.length, label: "menu items" },
+                { n: data.items.filter((i) => i.imagePath).length, label: "with photos" },
               ].map((s) => (
                 <div key={s.label} className="rounded-xl border bg-muted/40 p-4 text-center">
                   <p className="font-display text-2xl font-bold">{s.n}</p>
@@ -691,15 +834,8 @@ function QrStep({ onBack }: { onBack: () => void }) {
               <Button variant="ghost" onClick={onBack}>
                 <ArrowLeft className="h-4 w-4" /> Back
               </Button>
-              <Button
-                size="lg"
-                disabled={!ready}
-                onClick={() => {
-                  generateQrs();
-                  toast.success("QR codes generated — print them from the QR page");
-                }}
-              >
-                <QrCode className="h-4 w-4" /> Generate QR codes
+              <Button size="lg" disabled={!ready || busy} onClick={generate}>
+                <QrCode className="h-4 w-4" /> {busy ? "Generating…" : "Generate QR codes"}
               </Button>
             </div>
           </>
@@ -709,13 +845,13 @@ function QrStep({ onBack }: { onBack: () => void }) {
               <CheckCircle2 className="h-9 w-9" />
             </span>
             <h2 className="mt-5 font-display text-2xl font-bold">
-              {profile?.businessName ?? "Your restaurant"} is live
+              {data.businessName} is live
             </h2>
             <p className="mt-2 max-w-md text-sm text-muted-foreground">
-              {tables.length} QR codes generated. Print them, place them on your
-              tables — or scan one right now on this device to walk through the
-              exact guest experience: browse your menu, order, watch it reach
-              the kitchen.
+              {data.points.length} QR codes generated. Print them, place them on
+              your tables — or scan one right now to walk through the exact
+              guest experience: browse your menu, order, watch it reach the
+              kitchen in real time.
             </p>
             <div className="mt-7 flex flex-wrap justify-center gap-2">
               <Button size="lg" asChild>

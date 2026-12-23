@@ -4,34 +4,50 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { MenuTabs } from "@/components/merchant/menu-tabs";
 import { ItemsTable } from "@/components/merchant/items-table";
-import { WorkspaceItemsTable, WorkspaceAddItem } from "@/components/merchant/workspace-menu";
+import { ItemsManager, AddItemButton } from "@/components/merchant/menu-manager";
+import { getTenantContext } from "@/server/tenant";
+import { outletCategories, outletItems } from "@/server/merchant";
 import { demo } from "@/server/demo";
 
 export const metadata: Metadata = { title: "Menu items" };
+export const dynamic = "force-dynamic";
 
-export default function ItemsPage() {
+export default async function ItemsPage() {
+  const ctx = await getTenantContext();
+
+  if (ctx?.outlet) {
+    const [categories, items] = await Promise.all([
+      outletCategories(ctx.outlet.id),
+      outletItems(ctx.outlet.id),
+    ]);
+    return (
+      <>
+        <PageHeader
+          title="Menu"
+          description="Live menu — changes reach guest phones the moment you save"
+        >
+          <AddItemButton outletId={ctx.outlet.id} categories={categories} />
+        </PageHeader>
+        <MenuTabs />
+        <ItemsManager outletId={ctx.outlet.id} initialItems={items} categories={categories} />
+      </>
+    );
+  }
+
   return (
     <>
       <PageHeader
         title="Menu"
         description="Draft changes are never public until published — guests always see the last published version"
       >
-        <WorkspaceAddItem
-          fallback={
-            <Button>
-              <Plus className="h-4 w-4" /> Add item
-            </Button>
-          }
-        />
+        <Button>
+          <Plus className="h-4 w-4" /> Add item
+        </Button>
       </PageHeader>
       <MenuTabs />
-      <WorkspaceItemsTable
-        fallback={
-          <ItemsTable
-            items={demo.menuItems.filter((i) => i.outletId === demo.outlet.id)}
-            categories={demo.categories}
-          />
-        }
+      <ItemsTable
+        items={demo.menuItems.filter((i) => i.outletId === demo.outlet.id)}
+        categories={demo.categories}
       />
     </>
   );

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LoginForm } from "@/components/auth/login-form";
@@ -15,7 +16,7 @@ export default function LoginPage() {
         </p>
       </CardHeader>
       <CardContent>
-        <LoginForm />
+        <Suspense><LoginForm /></Suspense>
         <p className="mt-4 text-center text-sm text-muted-foreground">
           <Link href="/reset-password" className="text-primary hover:underline dark:text-brand-lavender">
             Forgot password?

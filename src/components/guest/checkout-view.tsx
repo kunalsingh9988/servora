@@ -8,8 +8,6 @@ import { toast } from "sonner";
 import { useLang } from "@/lib/i18n";
 import { formatINR } from "@/lib/money";
 import { useCart } from "./cart-store";
-import { useGuestSession, useLiveOrders, useWorkspace } from "@/components/merchant/workspace-store";
-import { useMerchantProfile } from "@/components/merchant/profile-store";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,41 +30,40 @@ export function CheckoutView() {
   const tax = Math.round(subtotal * TAX_RATE);
   const total = subtotal + tax;
 
-  function placeOrder() {
+  async function placeOrder() {
     setPlacing(true);
-    // Demo: simulate server round-trip + idempotent order creation
-    setTimeout(() => {
-      // Workspace guests order for real (browser-local): the ticket lands on
-      // the owner's merchant orders list and kitchen board instantly.
-      const session = useGuestSession.getState();
-      const wsState = useWorkspace.getState();
-      const ownerOrdering =
-        useMerchantProfile.getState().profile != null &&
-        wsState.items.some((i) => i.published) &&
-        !session.tableToken?.startsWith("svqr");
-      if (session.tableToken?.startsWith("wsqr_") || ownerOrdering) {
-        const fallbackTable = wsState.tables[0];
-        const order = useLiveOrders.getState().placeOrder({
-          tableToken: session.tableToken ?? "ws_direct",
-          tableLabel: session.tableLabel ?? fallbackTable?.label ?? "Counter",
-          guestName: name.trim() || undefined,
-          lines: lines.map((l) => ({
-            name: l.variantLabel ? `${l.name} (${l.variantLabel})` : l.name,
-            qty: l.qty,
-            unitPricePaise: l.unitPricePaise,
-            options: l.options,
-            notes: l.notes,
-          })),
-          subtotalPaise: subtotal,
-          taxPaise: tax,
-          totalPaise: total,
-          paymentMethod: method,
+    // Real table session (QR scan) — the server re-quotes every line against
+    // the live menu and writes the order the kitchen sees instantly.
+    if (document.cookie.includes("sv_point=")) {
+      try {
+        const res = await fetch("/api/orders", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            lines: lines.map((l) => ({ itemId: l.itemId, qty: l.qty, notes: l.notes })),
+            guestName: name.trim() || undefined,
+            paymentMethod: method,
+          }),
         });
-        clear();
-        toast.success("Order sent to the kitchen");
-        router.push(`/orders/${order.token}`);
+        const data = await res.json();
+        if (data.ok) {
+          clear();
+          localStorage.setItem("servora-last-order", `/orders/${data.order.token}`);
+          toast.success("Order sent to the kitchen");
+          router.push(`/orders/${data.order.token}`);
+          return;
+        }
+        toast.error(data.error ?? "Couldn't place the order — try again");
+        setPlacing(false);
+        return;
+      } catch {
+        toast.error("Network error — check your connection and try again");
+        setPlacing(false);
         return;
       }
+    }
+    // Sample-café demo keeps the fixture flow
+    setTimeout(() => {
       clear();
       toast.success("Order placed (demo)");
       router.push("/orders/tok_ord_1042");

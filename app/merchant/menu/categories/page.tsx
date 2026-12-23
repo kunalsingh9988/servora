@@ -4,12 +4,33 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { MenuTabs } from "@/components/merchant/menu-tabs";
-import { WorkspaceCategories } from "@/components/merchant/workspace-menu";
+import { CategoriesManager } from "@/components/merchant/menu-manager";
+import { getTenantContext } from "@/server/tenant";
+import { outletCategories, outletItems } from "@/server/merchant";
 import { demo } from "@/server/demo";
 
 export const metadata: Metadata = { title: "Menu categories" };
+export const dynamic = "force-dynamic";
 
-export default function CategoriesPage() {
+export default async function CategoriesPage() {
+  const ctx = await getTenantContext();
+
+  if (ctx?.outlet) {
+    const [categories, items] = await Promise.all([
+      outletCategories(ctx.outlet.id),
+      outletItems(ctx.outlet.id),
+    ]);
+    const counts: Record<string, number> = {};
+    for (const i of items) counts[i.categoryId] = (counts[i.categoryId] ?? 0) + 1;
+    return (
+      <>
+        <PageHeader title="Menu" description="Categories order the guest menu" />
+        <MenuTabs />
+        <CategoriesManager outletId={ctx.outlet.id} initialCategories={categories} itemCounts={counts} />
+      </>
+    );
+  }
+
   const cats = [...demo.categories].sort((a, b) => a.sortOrder - b.sortOrder);
   return (
     <>
@@ -19,8 +40,6 @@ export default function CategoriesPage() {
         </Button>
       </PageHeader>
       <MenuTabs />
-      <WorkspaceCategories
-        fallback={
       <div className="max-w-2xl space-y-2">
         {cats.map((c) => (
           <div
@@ -43,8 +62,6 @@ export default function CategoriesPage() {
           </div>
         ))}
       </div>
-        }
-      />
     </>
   );
 }

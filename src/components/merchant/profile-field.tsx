@@ -1,17 +1,15 @@
 "use client";
 
-import { useMerchantProfile, type MerchantProfile } from "./profile-store";
-import { useProfileHydrated } from "./use-profile-hydrated";
+import { useAuthIdentity } from "@/lib/use-auth-identity";
 
-/** Renders a profile field when the visitor created a demo workspace, else the fallback. */
+/** Renders the signed-in merchant's field when available, else the sample fallback. */
 export function ProfileField({
   field,
   fallback,
 }: {
-  field: keyof MerchantProfile;
+  field: "businessName" | "outletName" | "ownerName";
   fallback: string;
 }) {
-  const profile = useMerchantProfile((s) => s.profile);
-  const hydrated = useProfileHydrated();
-  return <>{hydrated && profile ? profile[field] : fallback}</>;
+  const identity = useAuthIdentity();
+  return <>{identity ? identity[field] : fallback}</>;
 }

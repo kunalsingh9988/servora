@@ -1,13 +1,13 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
-import { useMerchantProfile } from "./profile-store";
-import { useProfileHydrated } from "./use-profile-hydrated";
+import { createClient } from "@/lib/supabase/client";
 
 /**
- * Renders `empty` when the visitor has their own demo workspace — a fresh
+ * Renders `empty` when the visitor is a signed-in merchant — a fresh
  * restaurant has no orders, sales or requests yet. `children` (the sample
- * café fixtures) only render when browsing without a workspace.
+ * café fixtures) only render when browsing signed-out.
  */
 export function ProfileGate({
   children,
@@ -16,9 +16,26 @@ export function ProfileGate({
   children: React.ReactNode;
   empty: React.ReactNode;
 }) {
-  const profile = useMerchantProfile((s) => s.profile);
-  const hydrated = useProfileHydrated();
-  if (!hydrated) {
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    const supabase = createClient();
+    let cancelled = false;
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      if (!cancelled) setSignedIn(Boolean(user));
+    });
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_e, session) => {
+      if (!cancelled) setSignedIn(Boolean(session?.user));
+    });
+    return () => {
+      cancelled = true;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  if (signedIn === null) {
     return (
       <div
         className="flex items-center justify-center py-14"
@@ -29,5 +46,5 @@ export function ProfileGate({
       </div>
     );
   }
-  return <>{profile ? empty : children}</>;
+  return <>{signedIn ? empty : children}</>;
 }

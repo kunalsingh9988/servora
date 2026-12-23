@@ -13,7 +13,7 @@ import {
   UtensilsCrossed,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
-import { useMerchantProfile } from "./profile-store";
+import { useAuthIdentity } from "@/lib/use-auth-identity";
 
 const zeroKpis = [
   { label: "Captured today", value: "₹0", icon: CreditCard, sub: "verified payments only" },
@@ -23,15 +23,15 @@ const zeroKpis = [
 ];
 
 const nextSteps = [
-  { href: "/merchant/menu", icon: UtensilsCrossed, t: "Review your menu", d: "Starter items seeded — edit or add your own" },
-  { href: "/merchant/qr", icon: QrCode, t: "Print QR codes", d: "Table QRs are ready to place on the floor" },
+  { href: "/merchant/onboarding", icon: UtensilsCrossed, t: "Finish setup", d: "Tables, menu and photos — then QRs generate" },
+  { href: "/merchant/qr", icon: QrCode, t: "Print QR codes", d: "One per table — place them on the floor" },
   { href: "/merchant/staff", icon: Users, t: "Invite your team", d: "Manager, kitchen and waiter roles" },
-  { href: "/menu", icon: LayoutGrid, t: "Place a test order", d: "Walk the guest flow end-to-end" },
+  { href: "/merchant/qr", icon: LayoutGrid, t: "Place a test order", d: "Scan a QR and walk the guest flow" },
 ];
 
 export function WorkspaceWelcome() {
-  const profile = useMerchantProfile((s) => s.profile);
-  const name = profile?.businessName ?? "Your restaurant";
+  const identity = useAuthIdentity();
+  const name = identity?.businessName ?? "Your restaurant";
 
   return (
     <>

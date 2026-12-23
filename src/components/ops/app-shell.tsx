@@ -41,8 +41,8 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { useMerchantProfile } from "@/components/merchant/profile-store";
-import { useProfileHydrated } from "@/components/merchant/use-profile-hydrated";
+import { useAuthIdentity } from "@/lib/use-auth-identity";
+import { SignOutButton } from "@/components/ops/sign-out";
 
 export type OpsArea = "merchant" | "kitchen" | "staff" | "admin";
 
@@ -151,14 +151,11 @@ export function OpsShell({
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
-  const profile = useMerchantProfile((s) => s.profile);
-  const hydrated = useProfileHydrated();
+  const identity = useAuthIdentity();
   const cfg = navConfig[area];
-  const business =
-    area !== "admin" && hydrated && profile ? profile.businessName : cfg.title;
-  const owner = hydrated && profile ? profile.ownerName : "Kunal Singh";
-  const email =
-    hydrated && profile ? profile.email : "kunal@brewbloom.example";
+  const business = area !== "admin" && identity ? identity.businessName : cfg.title;
+  const owner = identity ? identity.ownerName : "Kunal Singh";
+  const email = identity ? identity.email : "kunal@brewbloom.example";
   const initials = owner
     .split(/\s+/)
     .map((w) => w[0])
@@ -175,7 +172,7 @@ export function OpsShell({
         <p className="mt-2 text-xs font-semibold" suppressHydrationWarning>
           {business}
         </p>
-        <p className="text-[11px] text-ink-muted">{cfg.role} · demo account</p>
+        <p className="text-[11px] text-ink-muted">{cfg.role} · {identity ? "live account" : "demo account"}</p>
       </div>
       <div className="flex-1 overflow-y-auto p-3">
         <NavLinks area={area} onNavigate={() => setOpen(false)} />
@@ -191,6 +188,7 @@ export function OpsShell({
             <p className="truncate text-sm font-medium">{owner}</p>
             <p className="truncate text-xs text-ink-muted">{email}</p>
           </div>
+          {identity && <SignOutButton />}
         </div>
       </div>
     </div>

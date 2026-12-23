@@ -13,8 +13,6 @@ import {
 import { cn } from "@/lib/utils";
 import { useLang } from "@/lib/i18n";
 import { useCart } from "./cart-store";
-import { useGuestSession, useLiveOrders } from "@/components/merchant/workspace-store";
-import { useMerchantProfile } from "@/components/merchant/profile-store";
 import { demo } from "@/server/demo";
 import { formatINR } from "@/lib/money";
 import { DEMO_POINT_LABEL } from "@/lib/constants";
@@ -35,16 +33,23 @@ export function GuestShell({ children }: { children: React.ReactNode }) {
   const subtotal = useCart((s) =>
     s.lines.reduce((sum, l) => sum + l.unitPricePaise * l.qty, 0),
   );
-  const tableToken = useGuestSession((s) => s.tableToken);
-  const tableLabel = useGuestSession((s) => s.tableLabel);
-  const businessName = useMerchantProfile((s) => s.profile?.businessName);
-  const latestOrder = useLiveOrders((s) => s.orders[0]);
   const mounted = useMounted();
 
-  const isWorkspace = mounted && tableToken?.startsWith("wsqr_");
-  const outletName = isWorkspace ? (businessName ?? "Your restaurant") : demo.outlet.name;
-  const pointLabel = isWorkspace ? (tableLabel ?? "") : DEMO_POINT_LABEL;
-  const ordersHref = isWorkspace && latestOrder ? `/orders/${latestOrder.token}` : "/orders/tok_ord_1042";
+  // Table session cookies are set when a real QR resolves (server-side).
+  const cookie = mounted
+    ? Object.fromEntries(
+        document.cookie.split("; ").filter(Boolean).map((c) => {
+          const i = c.indexOf("=");
+          return [c.slice(0, i), decodeURIComponent(c.slice(i + 1))];
+        }),
+      )
+    : {};
+  const isWorkspace = mounted && Boolean(cookie.sv_point);
+  const outletName = isWorkspace ? (cookie.sv_outlet || "Restaurant") : demo.outlet.name;
+  const pointLabel = isWorkspace ? (cookie.sv_table || "") : DEMO_POINT_LABEL;
+  const ordersHref = isWorkspace
+    ? (localStorage.getItem("servora-last-order") ?? "/orders/tok_ord_1042")
+    : "/orders/tok_ord_1042";
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-lg flex-col border-x">

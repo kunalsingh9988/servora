@@ -5,16 +5,32 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { SessionStatusBadge } from "@/components/ops/status-badge";
+import { PointsManager } from "@/components/merchant/points-manager";
+import { getTenantContext } from "@/server/tenant";
+import { outletPoints } from "@/server/merchant";
 import { demo } from "@/server/demo";
-import { WorkspaceServicePoints } from "@/components/merchant/workspace-points";
 import { timeAgo } from "@/lib/dates";
 
 export const metadata: Metadata = { title: "Service points" };
+export const dynamic = "force-dynamic";
 
-export default function ServicePointsPage() {
-  const points = demo.servicePoints.filter(
-    (p) => p.outletId === demo.outlet.id,
-  );
+export default async function ServicePointsPage() {
+  const ctx = await getTenantContext();
+
+  if (ctx?.outlet) {
+    const points = await outletPoints(ctx.outlet.id);
+    return (
+      <>
+        <PageHeader
+          title="Service points"
+          description="Tables, counters and rooms — each with its own QR identity"
+        />
+        <PointsManager outletId={ctx.outlet.id} initialPoints={points} />
+      </>
+    );
+  }
+
+  const points = demo.servicePoints.filter((p) => p.outletId === demo.outlet.id);
   return (
     <>
       <PageHeader
@@ -25,8 +41,6 @@ export default function ServicePointsPage() {
           <Plus className="h-4 w-4" /> Add point
         </Button>
       </PageHeader>
-      <WorkspaceServicePoints
-        fallback={
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {points.map((p) => {
           const session = demo.sessions.find((s) => s.id === p.sessionId);
@@ -48,9 +62,7 @@ export default function ServicePointsPage() {
                       </span>
                     </>
                   ) : (
-                    <span className="text-xs text-muted-foreground">
-                      No active session
-                    </span>
+                    <span className="text-xs text-muted-foreground">No active session</span>
                   )}
                 </div>
                 {!session && (
@@ -63,8 +75,6 @@ export default function ServicePointsPage() {
           );
         })}
       </div>
-        }
-      />
     </>
   );
 }

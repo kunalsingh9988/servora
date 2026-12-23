@@ -1,7 +1,9 @@
 import { notFound } from "next/navigation";
 import { menuItem } from "@/server/demo";
+import { menuItemById } from "@/server/guest";
 import { ItemDetail } from "@/components/guest/item-detail";
-import { WorkspaceItemLoader } from "@/components/guest/workspace-item-loader";
+
+export const dynamic = "force-dynamic";
 
 export default async function ItemPage({
   params,
@@ -9,9 +11,12 @@ export default async function ItemPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  // Workspace dishes (wsi_*) live in the owner's browser-side workspace —
-  // they resolve client-side instead of against the sample fixtures.
-  if (id.startsWith("wsi_")) return <WorkspaceItemLoader id={id} />;
+  // UUID ids are real menu rows; fixture ids are human-readable slugs
+  if (/^[0-9a-f-]{36}$/i.test(id)) {
+    const real = await menuItemById(id);
+    if (!real || !real.available) notFound();
+    return <ItemDetail item={real} />;
+  }
   const item = menuItem(id);
   if (!item || !item.available) notFound();
   return <ItemDetail item={item} />;
