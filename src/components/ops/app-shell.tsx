@@ -50,6 +50,8 @@ interface NavItem {
   href: string;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
+  /** active-state prefix when it differs from the link target */
+  match?: string;
 }
 
 const navConfig: Record<OpsArea, { title: string; role: string; items: NavItem[] }> = {
@@ -59,7 +61,7 @@ const navConfig: Record<OpsArea, { title: string; role: string; items: NavItem[]
     items: [
       { href: "/merchant/overview", label: "Overview", icon: LayoutDashboard },
       { href: "/merchant/orders", label: "Orders", icon: ReceiptText },
-      { href: "/merchant/menu", label: "Menu", icon: UtensilsCrossed },
+      { href: "/merchant/menu/items", label: "Menu", icon: UtensilsCrossed, match: "/merchant/menu" },
       { href: "/merchant/outlets", label: "Outlets", icon: Store },
       { href: "/merchant/service-points", label: "Service points", icon: LayoutGrid },
       { href: "/merchant/qr", label: "QR codes", icon: QrCode },
@@ -119,7 +121,7 @@ function NavLinks({ area, onNavigate }: { area: OpsArea; onNavigate?: () => void
         const active =
           item.href === `/${area}`
             ? pathname === item.href
-            : pathname.startsWith(item.href);
+            : pathname.startsWith(item.match ?? item.href);
         const Icon = item.icon;
         const live = item.href === "/merchant/orders" || item.href === "/kitchen";
         return (
