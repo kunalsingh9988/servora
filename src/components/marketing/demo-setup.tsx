@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowRight, Building2, CircleCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { useSession } from "@/lib/use-session";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -26,6 +27,7 @@ const fields = [
  */
 export function DemoSetup() {
   const router = useRouter();
+  const session = useSession();
   const [form, setForm] = useState({
     ownerName: "",
     email: "",
@@ -85,6 +87,29 @@ export function DemoSetup() {
     }
     setConfirmSent(true);
     setLoading(false);
+  }
+
+  if (session) {
+    return (
+      <Card className="mt-8 border-primary/30 bg-primary/5">
+        <CardContent className="flex flex-col items-center gap-3 p-8 text-center">
+          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/15 text-primary">
+            <Building2 className="h-6 w-6" />
+          </span>
+          <p className="font-display text-lg font-bold">
+            You&apos;re already signed in
+          </p>
+          <p className="max-w-sm text-sm text-muted-foreground">
+            {session.user.email} — your workspace is ready whenever you are.
+          </p>
+          <Button asChild className="mt-2">
+            <Link href="/merchant/overview">
+              Open your dashboard <ArrowRight className="h-4 w-4" />
+            </Link>
+          </Button>
+        </CardContent>
+      </Card>
+    );
   }
 
   if (confirmSent) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
@@ -12,6 +12,12 @@ export function LoginForm() {
   const router = useRouter();
   const search = useSearchParams();
   const [loading, setLoading] = useState(false);
+  useEffect(() => {
+    const supabase = createClient();
+    supabase.auth.getSession().then(({ data }) => {
+      if (data.session) router.replace("/merchant/overview");
+    });
+  }, [router]);
   const [error, setError] = useState<string | null>(
     search.get("error") === "link-expired"
       ? "That link has expired or was already used — sign in or request a fresh one"

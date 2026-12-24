@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useSession } from "@/lib/use-session";
 
 const links = [
   { href: "/features", label: "Features" },
@@ -21,6 +22,7 @@ const links = [
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
+  const session = useSession();
 
   return (
     <header className="sticky top-3 z-40 px-4 md:px-6">
@@ -42,15 +44,28 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-2.5">
-          <Button variant="ghost" size="sm" asChild className="hidden sm:inline-flex">
-            <Link href="/login">Sign in</Link>
-          </Button>
-          <Link
-            href="/demo"
-            className="hidden h-10 items-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-md shadow-primary/25 transition-all hover:bg-primary/90 active:scale-[0.97] sm:inline-flex"
-          >
-            Try it free
-          </Link>
+          {session === undefined ? (
+            <span className="hidden h-10 w-28 sm:inline-block" aria-hidden />
+          ) : session ? (
+            <Link
+              href="/merchant/overview"
+              className="hidden h-10 items-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-md shadow-primary/25 transition-all hover:bg-primary/90 active:scale-[0.97] sm:inline-flex"
+            >
+              Dashboard
+            </Link>
+          ) : (
+            <>
+              <Button variant="ghost" size="sm" asChild className="hidden sm:inline-flex">
+                <Link href="/login">Sign in</Link>
+              </Button>
+              <Link
+                href="/demo"
+                className="hidden h-10 items-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-md shadow-primary/25 transition-all hover:bg-primary/90 active:scale-[0.97] sm:inline-flex"
+              >
+                Try it free
+              </Link>
+            </>
+          )}
 
           {/* mobile: circle hamburger (reference style) */}
           <Sheet open={open} onOpenChange={setOpen}>
@@ -81,21 +96,33 @@ export function SiteHeader() {
                     <Link href={l.href}>{l.label}</Link>
                   </Button>
                 ))}
-                <Button
-                  variant="ghost"
-                  asChild
-                  className="justify-start text-base"
-                  onClick={() => setOpen(false)}
-                >
-                  <Link href="/login">Sign in</Link>
-                </Button>
-                <Button
-                  asChild
-                  className="mt-3 rounded-full"
-                  onClick={() => setOpen(false)}
-                >
-                  <Link href="/demo">Try it free</Link>
-                </Button>
+                {session ? (
+                  <Button
+                    asChild
+                    className="mt-3 rounded-full"
+                    onClick={() => setOpen(false)}
+                  >
+                    <Link href="/merchant/overview">Dashboard</Link>
+                  </Button>
+                ) : session === null ? (
+                  <>
+                    <Button
+                      variant="ghost"
+                      asChild
+                      className="justify-start text-base"
+                      onClick={() => setOpen(false)}
+                    >
+                      <Link href="/login">Sign in</Link>
+                    </Button>
+                    <Button
+                      asChild
+                      className="mt-3 rounded-full"
+                      onClick={() => setOpen(false)}
+                    >
+                      <Link href="/demo">Try it free</Link>
+                    </Button>
+                  </>
+                ) : null}
               </nav>
             </SheetContent>
           </Sheet>
