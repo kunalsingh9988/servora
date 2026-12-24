@@ -28,6 +28,20 @@ export function RealtimeKitchenBoard({
 
   useEffect(() => {
     const supabase = createClient();
+
+    // catch-up: realtime never replays what a dropped or slow connection
+    // missed, so re-read the truth on (re)subscribe and on a slow interval.
+    async function refetch() {
+      const { data } = await supabase
+        .from("orders")
+        .select("*")
+        .eq("outlet_id", outletId)
+        .order("placed_at", { ascending: false })
+        .limit(100);
+      if (data) setOrders(data.map((o) => mapOrder(o as Parameters<typeof mapOrder>[0])));
+    }
+    const poll = setInterval(refetch, 30000);
+
     const channel = supabase
       .channel(`kds-${outletId}`)
       .on(
@@ -51,8 +65,12 @@ export function RealtimeKitchenBoard({
           }
         },
       )
-      .subscribe((status) => setOnline(status === "SUBSCRIBED"));
+      .subscribe((status) => {
+        setOnline(status === "SUBSCRIBED");
+        if (status === "SUBSCRIBED") refetch();
+      });
     return () => {
+      clearInterval(poll);
       supabase.removeChannel(channel);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
