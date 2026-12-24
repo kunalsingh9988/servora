@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { SessionStatusBadge } from "@/components/ops/status-badge";
 import { PointsManager } from "@/components/merchant/points-manager";
-import { getTenantContext } from "@/server/tenant";
+import { getTenantContext, getServerUser } from "@/server/tenant";
+import { ProvisioningState } from "@/components/merchant/provisioning-state";
 import { outletPoints } from "@/server/merchant";
 import { demo } from "@/server/demo";
 import { timeAgo } from "@/lib/dates";
@@ -15,7 +16,7 @@ export const metadata: Metadata = { title: "Service points" };
 export const dynamic = "force-dynamic";
 
 export default async function ServicePointsPage() {
-  const ctx = await getTenantContext();
+  const [ctx, user] = await Promise.all([getTenantContext(), getServerUser()]);
 
   if (ctx?.outlet) {
     const points = await outletPoints(ctx.outlet.id);
@@ -31,6 +32,8 @@ export default async function ServicePointsPage() {
   }
 
   const points = demo.servicePoints.filter((p) => p.outletId === demo.outlet.id);
+  if (user) return <ProvisioningState />;
+
   return (
     <>
       <PageHeader

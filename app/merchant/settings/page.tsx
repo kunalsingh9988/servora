@@ -7,10 +7,37 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { demo } from "@/server/demo";
+import { getTenantContext, getServerUser } from "@/server/tenant";
+import { ProvisioningState } from "@/components/merchant/provisioning-state";
+import { RealSettings } from "@/components/merchant/real-settings";
 
 export const metadata: Metadata = { title: "Settings" };
+export const dynamic = "force-dynamic";
 
-export default function SettingsPage() {
+export default async function SettingsPage() {
+  const [ctx, user] = await Promise.all([getTenantContext(), getServerUser()]);
+
+  if (ctx?.outlet) {
+    return (
+      <>
+        <PageHeader title="Settings" description="Changes save straight to your live workspace" />
+        <RealSettings
+          tenantId={ctx.tenantId}
+          outletId={ctx.outlet.id}
+          tradingName={ctx.tenantName}
+          city={ctx.outlet.city ?? ""}
+          outletName={ctx.outlet.name}
+        />
+      </>
+    );
+  }
+
+  if (user) return <ProvisioningState />;
+
+  return <DemoSettings />;
+}
+
+function DemoSettings() {
   const b = demo.business;
   const o = demo.outlet;
   return (

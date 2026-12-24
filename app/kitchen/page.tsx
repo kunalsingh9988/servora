@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components/layout/page-header";
 import { KitchenBoard } from "@/components/kitchen/kitchen-board";
 import { RealtimeKitchenBoard } from "@/components/kitchen/realtime-kitchen-board";
-import { getTenantContext } from "@/server/tenant";
+import { getTenantContext, getServerUser } from "@/server/tenant";
+import { ProvisioningState } from "@/components/merchant/provisioning-state";
 import { outletOrders } from "@/server/merchant";
 import { kitchenTickets } from "@/server/demo";
 
@@ -10,7 +11,7 @@ export const metadata: Metadata = { title: "Kitchen" };
 export const dynamic = "force-dynamic";
 
 export default async function KitchenPage() {
-  const ctx = await getTenantContext();
+  const [ctx, user] = await Promise.all([getTenantContext(), getServerUser()]);
 
   if (ctx?.outlet) {
     const orders = await outletOrders(ctx.outlet.id);
@@ -24,6 +25,8 @@ export default async function KitchenPage() {
       </>
     );
   }
+
+  if (user) return <ProvisioningState />;
 
   return (
     <>

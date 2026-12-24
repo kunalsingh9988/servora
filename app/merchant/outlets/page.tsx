@@ -1,15 +1,67 @@
 import type { Metadata } from "next";
-import { MapPin, Pencil, Plus } from "lucide-react";
+import { MapPin } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
+import { ProvisioningState } from "@/components/merchant/provisioning-state";
+import { OutletOrderToggle } from "@/components/merchant/outlet-order-toggle";
+import { getTenantContext, getServerUser } from "@/server/tenant";
 import { demo } from "@/server/demo";
+import { Plus, Pencil } from "lucide-react";
 
 export const metadata: Metadata = { title: "Outlets" };
+export const dynamic = "force-dynamic";
 
-export default function OutletsPage() {
+export default async function OutletsPage() {
+  const [ctx, user] = await Promise.all([getTenantContext(), getServerUser()]);
+
+  if (ctx?.outlet) {
+    const o = ctx.outlet;
+    return (
+      <>
+        <PageHeader title="Outlets" description="Your plan includes 1 outlet — upgrade for more">
+          <Button disabled title="Plan limit reached">
+            <Plus className="h-4 w-4" /> Add outlet
+          </Button>
+        </PageHeader>
+        <div className="grid gap-4 md:grid-cols-2">
+          <Card>
+            <CardContent className="p-5">
+              <div className="flex items-start justify-between">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h2 className="font-display text-lg font-bold">{o.name}</h2>
+                    <Badge variant="success">open</Badge>
+                  </div>
+                  <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
+                    <MapPin className="h-3.5 w-3.5" />
+                    {o.city ?? "India"} · {ctx.tenantName}
+                  </p>
+                </div>
+              </div>
+              <dl className="mt-4 space-y-2 text-sm">
+                <div className="flex items-center justify-between">
+                  <dt className="text-muted-foreground">Accepting orders</dt>
+                  <dd>
+                    <OutletOrderToggle outletId={o.id} initial={o.acceptingOrders} />
+                  </dd>
+                </div>
+              </dl>
+              <p className="mt-4 rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">
+                Closing the outlet stops new orders instantly; guests keep
+                access to active orders and receipts.
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      </>
+    );
+  }
+
+  if (user) return <ProvisioningState />;
+
   const mine = demo.outlets.filter((o) => o.tenantId === demo.business.id);
   return (
     <>

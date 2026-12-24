@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components/layout/page-header";
 import { OrdersTable } from "@/components/merchant/orders-table";
 import { RealtimeOrdersTable } from "@/components/merchant/realtime-orders-table";
-import { getTenantContext } from "@/server/tenant";
+import { getTenantContext, getServerUser } from "@/server/tenant";
+import { ProvisioningState } from "@/components/merchant/provisioning-state";
 import { outletOrders } from "@/server/merchant";
 import { demo } from "@/server/demo";
 
@@ -10,7 +11,7 @@ export const metadata: Metadata = { title: "Orders" };
 export const dynamic = "force-dynamic";
 
 export default async function OrdersPage() {
-  const ctx = await getTenantContext();
+  const [ctx, user] = await Promise.all([getTenantContext(), getServerUser()]);
 
   if (ctx?.outlet) {
     const orders = await outletOrders(ctx.outlet.id);
@@ -24,6 +25,8 @@ export default async function OrdersPage() {
       </>
     );
   }
+
+  if (user) return <ProvisioningState />;
 
   return (
     <>

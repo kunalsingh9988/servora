@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { MenuTabs } from "@/components/merchant/menu-tabs";
 import { CategoriesManager } from "@/components/merchant/menu-manager";
-import { getTenantContext } from "@/server/tenant";
+import { getTenantContext, getServerUser } from "@/server/tenant";
+import { ProvisioningState } from "@/components/merchant/provisioning-state";
 import { outletCategories, outletItems } from "@/server/merchant";
 import { demo } from "@/server/demo";
 
@@ -13,7 +14,7 @@ export const metadata: Metadata = { title: "Menu categories" };
 export const dynamic = "force-dynamic";
 
 export default async function CategoriesPage() {
-  const ctx = await getTenantContext();
+  const [ctx, user] = await Promise.all([getTenantContext(), getServerUser()]);
 
   if (ctx?.outlet) {
     const [categories, items] = await Promise.all([
@@ -32,6 +33,8 @@ export default async function CategoriesPage() {
   }
 
   const cats = [...demo.categories].sort((a, b) => a.sortOrder - b.sortOrder);
+  if (user) return <ProvisioningState />;
+
   return (
     <>
       <PageHeader title="Menu" description="Categories order the guest menu">

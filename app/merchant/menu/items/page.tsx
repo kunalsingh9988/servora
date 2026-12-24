@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { MenuTabs } from "@/components/merchant/menu-tabs";
 import { ItemsTable } from "@/components/merchant/items-table";
 import { ItemsManager, AddItemButton } from "@/components/merchant/menu-manager";
-import { getTenantContext } from "@/server/tenant";
+import { getTenantContext, getServerUser } from "@/server/tenant";
+import { ProvisioningState } from "@/components/merchant/provisioning-state";
 import { outletCategories, outletItems } from "@/server/merchant";
 import { demo } from "@/server/demo";
 
@@ -13,7 +14,7 @@ export const metadata: Metadata = { title: "Menu items" };
 export const dynamic = "force-dynamic";
 
 export default async function ItemsPage() {
-  const ctx = await getTenantContext();
+  const [ctx, user] = await Promise.all([getTenantContext(), getServerUser()]);
 
   if (ctx?.outlet) {
     const [categories, items] = await Promise.all([
@@ -33,6 +34,8 @@ export default async function ItemsPage() {
       </>
     );
   }
+
+  if (user) return <ProvisioningState />;
 
   return (
     <>

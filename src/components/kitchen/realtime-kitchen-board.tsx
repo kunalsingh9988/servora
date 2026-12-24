@@ -73,7 +73,6 @@ export function RealtimeKitchenBoard({
       clearInterval(poll);
       supabase.removeChannel(channel);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [outletId, sound]);
 
   async function advance(o: Order) {

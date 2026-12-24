@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components/layout/page-header";
 import { QrGrid } from "@/components/merchant/qr-grid";
 import { QrManager } from "@/components/merchant/qr-manager";
-import { getTenantContext } from "@/server/tenant";
+import { getTenantContext, getServerUser } from "@/server/tenant";
+import { ProvisioningState } from "@/components/merchant/provisioning-state";
 import { outletPoints } from "@/server/merchant";
 import { demo } from "@/server/demo";
 import { DEMO_QR_TOKEN } from "@/lib/constants";
@@ -11,7 +12,7 @@ export const metadata: Metadata = { title: "QR codes" };
 export const dynamic = "force-dynamic";
 
 export default async function QrPage() {
-  const ctx = await getTenantContext();
+  const [ctx, user] = await Promise.all([getTenantContext(), getServerUser()]);
 
   if (ctx?.outlet) {
     const points = await outletPoints(ctx.outlet.id);
@@ -27,6 +28,8 @@ export default async function QrPage() {
   }
 
   const points = demo.servicePoints.filter((p) => p.outletId === demo.outlet.id);
+  if (user) return <ProvisioningState />;
+
   return (
     <>
       <PageHeader

@@ -15,6 +15,16 @@ export interface TenantContext {
   } | null;
 }
 
+/** Signed-in user without the tenant join — distinguishes "signed in but
+ * not provisioned yet" from "logged-out demo visitor" on server pages. */
+export async function getServerUser() {
+  const supabase = await createServerSupabase();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  return user;
+}
+
 /**
  * The signed-in user's tenant + primary outlet. Null when logged out —
  * surfaces then fall back to the sample-café fixtures for demo browsing.

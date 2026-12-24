@@ -8,38 +8,28 @@ import { OrderStatusBadge, PaymentStatusBadge } from "@/components/ops/status-ba
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { OrderActions } from "@/components/merchant/order-actions";
+import { RealOrderActions } from "@/components/merchant/real-order-actions";
 import { ProfileGate } from "@/components/merchant/profile-gate";
 import { EmptyState } from "@/components/merchant/empty-state";
+import { ProvisioningState } from "@/components/merchant/provisioning-state";
+import { getTenantContext, getServerUser } from "@/server/tenant";
+import { createServerSupabase } from "@/lib/supabase/server";
+import { mapOrder } from "@/lib/order-mapper";
+import type { Order } from "@/lib/types";
 
-export default async function OrderDetailPage({
-  params,
+export const dynamic = "force-dynamic";
+
+function DetailBody({
+  order,
+  actions,
+  paymentRef,
 }: {
-  params: Promise<{ id: string }>;
+  order: Order;
+  actions: React.ReactNode;
+  paymentRef?: string;
 }) {
-  const { id } = await params;
-  const order = demo.orders.find((o) => o.id === id);
-  if (!order) notFound();
-  const payment = demo.paymentAttempts.find((p) => p.orderId === order.id);
-
   return (
     <>
-      <Link
-        href="/merchant/orders"
-        className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="h-4 w-4" /> Orders
-      </Link>
-
-      <ProfileGate
-        empty={
-          <EmptyState
-            icon={ArrowLeft}
-            title="No orders yet"
-            body="Your workspace has no orders — this sample order belongs to the demo café, not your restaurant."
-            cta={{ href: "/merchant/orders", label: "Back to orders" }}
-          />
-        }
-      >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold">{order.number}</h1>
@@ -72,9 +62,7 @@ export default async function OrderDetailPage({
                       </p>
                     )}
                     {i.notes && (
-                      <p className="text-xs italic text-muted-foreground">
-                        “{i.notes}”
-                      </p>
+                      <p className="text-xs italic text-muted-foreground">“{i.notes}”</p>
                     )}
                     <p className="text-xs text-muted-foreground">
                       {formatINR(i.unitPricePaise)} each
@@ -107,9 +95,7 @@ export default async function OrderDetailPage({
             <CardHeader>
               <CardTitle className="text-base">Actions</CardTitle>
             </CardHeader>
-            <CardContent>
-              <OrderActions order={order} />
-            </CardContent>
+            <CardContent>{actions}</CardContent>
           </Card>
           <Card>
             <CardHeader>
@@ -127,10 +113,10 @@ export default async function OrderDetailPage({
                     <PaymentStatusBadge status={order.paymentStatus} />
                   </dd>
                 </div>
-                {payment?.externalRef && (
+                {paymentRef && (
                   <div className="flex justify-between">
                     <dt className="text-muted-foreground">Provider ref</dt>
-                    <dd className="font-mono text-xs">{payment.externalRef}</dd>
+                    <dd className="font-mono text-xs">{paymentRef}</dd>
                   </div>
                 )}
               </dl>
@@ -138,6 +124,67 @@ export default async function OrderDetailPage({
           </Card>
         </div>
       </div>
+    </>
+  );
+}
+
+export default async function OrderDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+
+  // real orders are uuid-keyed rows, scoped to the tenant by RLS
+  if (/^[0-9a-f-]{36}$/i.test(id)) {
+    const [ctx, user] = await Promise.all([getTenantContext(), getServerUser()]);
+    if (!ctx) return user ? <ProvisioningState /> : notFound();
+    const supabase = await createServerSupabase();
+    const { data } = await supabase.from("orders").select("*").eq("id", id).maybeSingle();
+    if (!data) notFound();
+    const order = mapOrder(data as Parameters<typeof mapOrder>[0]);
+    return (
+      <>
+        <Link
+          href="/merchant/orders"
+          className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="h-4 w-4" /> Orders
+        </Link>
+        <DetailBody order={order} actions={<RealOrderActions order={order} />} />
+      </>
+    );
+  }
+
+  // fixture order — demo café for signed-out visitors only
+  const order = demo.orders.find((o) => o.id === id);
+  if (!order) notFound();
+  const payment = demo.paymentAttempts.find((p) => p.orderId === order.id);
+
+  return (
+    <>
+      <Link
+        href="/merchant/orders"
+        className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+      >
+        <ArrowLeft className="h-4 w-4" /> Orders
+      </Link>
+
+      <ProfileGate
+        empty={
+          <EmptyState
+            icon={ArrowLeft}
+            title="No orders yet"
+            body="Your workspace has no orders — this sample order belongs to the demo café, not your restaurant."
+            cta={{ href: "/merchant/orders", label: "Back to orders" }}
+          />
+        }
+      >
+        <DetailBody
+          order={order}
+          actions={<OrderActions order={order} />}
+          paymentRef={payment?.externalRef}
+        />
       </ProfileGate>
     </>
   );
