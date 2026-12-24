@@ -6,6 +6,16 @@ import { NextResponse, type NextRequest } from "next/server";
  * surfaces: /merchant, /kitchen, /staff, /admin require a signed-in user.
  */
 export async function updateSession(request: NextRequest) {
+  // Auth email links carry a PKCE code. If config ever lands them anywhere
+  // other than the callback (e.g. Site URL fallback to the homepage),
+  // forward to the exchange route instead of dropping the session.
+  const code = request.nextUrl.searchParams.get("code");
+  if (code && !request.nextUrl.pathname.startsWith("/auth/callback")) {
+    const target = request.nextUrl.clone();
+    target.pathname = "/auth/callback";
+    return NextResponse.redirect(target);
+  }
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(

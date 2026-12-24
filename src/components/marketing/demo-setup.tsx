@@ -59,6 +59,7 @@ export function DemoSetup() {
       email: form.email.trim(),
       password: form.password,
       options: {
+        emailRedirectTo: `${window.location.origin}/auth/callback`,
         data: {
           owner_name: form.ownerName.trim(),
           business_name: form.businessName.trim(),

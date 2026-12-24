@@ -12,7 +12,11 @@ export function LoginForm() {
   const router = useRouter();
   const search = useSearchParams();
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(
+    search.get("error") === "link-expired"
+      ? "That link has expired or was already used — sign in or request a fresh one"
+      : null,
+  );
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
