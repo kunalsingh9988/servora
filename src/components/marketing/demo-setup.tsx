@@ -387,7 +387,7 @@ export function DemoSetup() {
                         <span className="font-display text-[15px] font-bold">{p.name}</span>
                         <span className="text-[11px] font-medium text-muted-foreground">{p.points}</span>
                       </span>
-                      <span className="mt-0.5 block truncate text-[13px] text-muted-foreground">
+                      <span className="mt-0.5 block text-[13px] leading-snug text-muted-foreground">
                         {p.features.join(" · ")}
                       </span>
                     </span>
