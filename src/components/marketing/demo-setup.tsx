@@ -36,26 +36,26 @@ const plans = [
     slug: "pilot",
     name: "Pilot",
     icon: Rocket,
-    tagline: "Single outlet, getting started",
-    points: "15 service points · 1 outlet",
-    features: ["QR ordering", "KDS + waiter panel", "Pay-at-counter"],
+    scale: "15 service points · 1 outlet",
+    includes: null,
+    features: ["QR ordering", "KDS + waiter panel", "Pay-at-counter", "Basic analytics"],
   },
   {
     slug: "starter",
     name: "Starter",
     icon: ChefHat,
-    tagline: "Busy dining rooms",
-    points: "25 service points · 2 outlets",
-    features: ["Everything in Pilot", "Online payments", "Staff roles"],
-    recommended: true,
+    scale: "25 service points · 2 outlets",
+    includes: "Everything in Pilot, plus…",
+    features: ["Online payments", "Menu options & variants", "Staff roles"],
+    popular: true,
   },
   {
     slug: "growth",
     name: "Growth",
     icon: Sparkles,
-    tagline: "Multi-outlet brands",
-    points: "60 service points · 5 outlets",
-    features: ["Everything in Starter", "Multi-outlet reports", "Priority support"],
+    scale: "60 service points · 5 outlets",
+    includes: "Everything in Starter, plus…",
+    features: ["Multi-outlet reports", "Priority support", "Dedicated onboarding"],
   },
 ] as const;
 
@@ -353,7 +353,7 @@ export function DemoSetup() {
 
           {/* ── step 3 · plan ── */}
           {step === 2 && (
-            <div className="mt-7 grid gap-3.5">
+            <div className="mt-7 grid gap-4 sm:grid-cols-3">
               {plans.map((p) => {
                 const active = form.plan === p.slug;
                 return (
@@ -363,50 +363,67 @@ export function DemoSetup() {
                     onClick={() => setForm((f) => ({ ...f, plan: p.slug }))}
                     aria-pressed={active}
                     className={cn(
-                      "group relative flex items-center gap-4 rounded-2xl border-2 px-5 py-4 text-left transition-all duration-200",
+                      "group relative flex flex-col rounded-2xl border-2 bg-card text-left transition-all duration-200",
                       active
-                        ? "border-primary bg-brand-tint/60 shadow-sm"
-                        : "border-border/60 bg-card hover:border-primary/35 hover:bg-muted/40",
+                        ? "border-primary shadow-xl shadow-primary/15"
+                        : "border-border/60 hover:border-primary/35 hover:shadow-lg hover:shadow-primary/[0.07]",
                     )}
                   >
-                    {"recommended" in p && p.recommended && (
-                      <span className="absolute -top-2.5 right-4 rounded-full bg-primary px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary-foreground shadow-sm">
-                        Recommended
+                    {"popular" in p && p.popular && (
+                      <span className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-ink px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-ink-foreground shadow-md">
+                        Most popular
                       </span>
                     )}
-                    <span
-                      className={cn(
-                        "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-colors",
-                        active ? "bg-primary text-primary-foreground" : "bg-brand-tint text-primary",
-                      )}
-                    >
-                      <p.icon className="h-5 w-5" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-baseline gap-2">
-                        <span className="font-display text-[15px] font-bold">{p.name}</span>
-                        <span className="text-[11px] font-medium text-muted-foreground">{p.points}</span>
+                    <div className="p-5 pb-4">
+                      <p className="text-sm font-semibold text-foreground/90">{p.name}</p>
+                      <p className="mt-2 flex items-baseline gap-1.5">
+                        <span className="font-display text-[2rem] font-extrabold leading-none tracking-tight">
+                          Free
+                        </span>
+                        <span className="text-xs text-muted-foreground">during pilot</span>
+                      </p>
+                      <span
+                        className={cn(
+                          "mt-4 flex h-10 w-full items-center justify-center gap-1.5 rounded-lg text-sm font-semibold transition-all",
+                          active
+                            ? "bg-primary text-primary-foreground shadow-md shadow-primary/25"
+                            : "bg-muted text-foreground/80 group-hover:bg-muted/70",
+                        )}
+                      >
+                        {active && <Check className="h-4 w-4" strokeWidth={3} />}
+                        {active ? "Selected" : "Select"}
                       </span>
-                      <span className="mt-0.5 block text-[13px] leading-snug text-muted-foreground">
-                        {p.features.join(" · ")}
-                      </span>
-                    </span>
-                    <span
-                      className={cn(
-                        "flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition-all",
-                        active
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : "border-border bg-card text-transparent group-hover:border-primary/40",
+                    </div>
+                    <div className="border-t border-border/60 p-5 pt-4">
+                      <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/80">
+                        Features
+                      </p>
+                      {p.includes && (
+                        <p className="mt-1 text-xs text-muted-foreground">{p.includes}</p>
                       )}
-                    >
-                      <Check className="h-3.5 w-3.5" strokeWidth={3} />
-                    </span>
+                      <ul className="mt-3 space-y-2.5">
+                        <li className="flex items-start gap-2 text-[13px]">
+                          <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                            <Check className="h-2.5 w-2.5" strokeWidth={3.5} />
+                          </span>
+                          {p.scale}
+                        </li>
+                        {p.features.map((f) => (
+                          <li key={f} className="flex items-start gap-2 text-[13px]">
+                            <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                              <Check className="h-2.5 w-2.5" strokeWidth={3.5} />
+                            </span>
+                            {f}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   </button>
                 );
               })}
-              <p className="mt-1 text-xs leading-relaxed text-muted-foreground/80">
-                Free while in beta — pick what matches your scale; public pricing
-                is announced after the pilot cohort.
+              <p className="text-xs leading-relaxed text-muted-foreground/80 sm:col-span-3">
+                Free while in beta — pick what matches your scale; switch anytime.
+                Public pricing is announced after the pilot cohort.
               </p>
             </div>
           )}
