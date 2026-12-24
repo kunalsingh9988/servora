@@ -225,3 +225,140 @@ body {
     display: none !important;
   }
 }
+
+/* ─────────────────────────────────────────────────────────────
+   Ops dashboard — futurist glass system
+   Glassmorphism needs something behind it: the aurora layer
+   supplies slow-drifting brand light, and every card inside the
+   ops shell becomes frosted glass over it.
+   ───────────────────────────────────────────────────────────── */
+
+@keyframes aurora-a {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(9vw, 6vh) scale(1.15); }
+  66% { transform: translate(-5vw, 10vh) scale(0.94); }
+}
+@keyframes aurora-b {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  40% { transform: translate(-8vw, -7vh) scale(1.1); }
+  75% { transform: translate(6vw, -4vh) scale(1.02); }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes shimmer-sweep {
+  from { background-position: -200% 0; }
+  to { background-position: 200% 0; }
+}
+
+/* content entrance — direct children of a .stagger-rise container
+   cascade in sequence */
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.stagger-rise > * {
+  animation: rise-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.stagger-rise > *:nth-child(1) { animation-delay: 0.03s; }
+.stagger-rise > *:nth-child(2) { animation-delay: 0.09s; }
+.stagger-rise > *:nth-child(3) { animation-delay: 0.15s; }
+.stagger-rise > *:nth-child(4) { animation-delay: 0.21s; }
+.stagger-rise > *:nth-child(5) { animation-delay: 0.27s; }
+.stagger-rise > *:nth-child(6) { animation-delay: 0.33s; }
+.stagger-rise > *:nth-child(7) { animation-delay: 0.39s; }
+.stagger-rise > *:nth-child(8) { animation-delay: 0.45s; }
+
+.ops-shell {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse 80% 55% at 85% -10%, rgba(161, 149, 251, 0.2), transparent 65%),
+    radial-gradient(ellipse 60% 45% at 30% 110%, rgba(161, 149, 251, 0.12), transparent 60%),
+    radial-gradient(ellipse 70% 50% at -15% 100%, rgba(27, 8, 155, 0.1), transparent 60%),
+    linear-gradient(180deg, #fafaff 0%, #f6f6fb 100%);
+  min-height: 100%;
+}
+
+/* slow ambient light drifting behind the glass */
+.ops-aurora {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ops-aurora::before,
+.ops-aurora::after {
+  content: "";
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(90px);
+}
+.ops-aurora::before {
+  width: 44vw;
+  height: 44vw;
+  min-width: 420px;
+  min-height: 420px;
+  right: -8vw;
+  top: -12vh;
+  background: radial-gradient(circle, rgba(161, 149, 251, 0.45), rgba(161, 149, 251, 0) 68%);
+  animation: aurora-a 26s ease-in-out infinite;
+}
+.ops-aurora::after {
+  width: 36vw;
+  height: 36vw;
+  min-width: 340px;
+  min-height: 340px;
+  left: 8vw;
+  bottom: -18vh;
+  background: radial-gradient(circle, rgba(27, 8, 155, 0.22), rgba(27, 8, 155, 0) 70%);
+  animation: aurora-b 32s ease-in-out infinite;
+}
+
+/* frosted glass cards — scoped to ops surfaces only */
+.ops-shell [data-slot="card"] {
+  background: color-mix(in srgb, #ffffff 68%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  border-color: rgba(255, 255, 255, 0.75);
+  box-shadow:
+    0 1px 2px rgba(27, 8, 155, 0.05),
+    0 12px 40px -12px rgba(27, 8, 155, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+}
+a > [data-slot="card"]:hover,
+.ops-shell [data-slot="card"].card-actionable:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 2px 4px rgba(27, 8, 155, 0.05),
+    0 20px 52px -12px rgba(27, 8, 155, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+/* glass nav — dark sidebar items sit on the ink gradient, so the
+   frost is white-on-ink there */
+.glass-nav-item {
+  position: relative;
+  transition: background 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
+}
+.glass-nav-item.nav-active {
+  background: linear-gradient(120deg, rgba(27, 8, 155, 0.95), rgba(76, 46, 207, 0.9));
+  box-shadow:
+    0 6px 20px -4px rgba(76, 46, 207, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+.glass-nav-item:not(.nav-active):hover {
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ops-aurora::before,
+  .ops-aurora::after,
+  .stagger-rise > * {
+    animation: none !important;
+  }
+}

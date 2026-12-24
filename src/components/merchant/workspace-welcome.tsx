@@ -55,7 +55,7 @@ export function WorkspaceWelcome() {
         </CardContent>
       </Card>
 
-      <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="stagger-rise mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {zeroKpis.map((s) => (
           <Card key={s.label}>
             <CardContent className="p-4">
@@ -80,7 +80,7 @@ export function WorkspaceWelcome() {
           <h2 className="font-display text-lg font-bold">Get your first order in</h2>
           <TourReplayButton />
         </div>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="stagger-rise mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {nextSteps.map((a) => (
             <Link key={a.t} href={a.href}>
               <Card className="h-full transition-shadow hover:shadow-md">

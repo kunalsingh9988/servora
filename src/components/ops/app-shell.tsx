@@ -121,6 +121,7 @@ function NavLinks({ area, onNavigate }: { area: OpsArea; onNavigate?: () => void
             ? pathname === item.href
             : pathname.startsWith(item.href);
         const Icon = item.icon;
+        const live = item.href === "/merchant/orders" || item.href === "/kitchen";
         return (
           <Link
             key={item.href}
@@ -128,14 +129,18 @@ function NavLinks({ area, onNavigate }: { area: OpsArea; onNavigate?: () => void
             onClick={onNavigate}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-              active
-                ? "bg-primary text-primary-foreground"
-                : "text-ink-muted hover:bg-white/10 hover:text-ink-foreground",
+              "glass-nav-item flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium",
+              active ? "nav-active text-primary-foreground" : "text-ink-muted hover:text-ink-foreground",
             )}
           >
             <Icon className="h-4 w-4 shrink-0" />
-            {item.label}
+            <span className="flex-1">{item.label}</span>
+            {live && !active && (
+              <span className="relative flex h-1.5 w-1.5">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-lavender opacity-75" />
+                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-brand-lavender" />
+              </span>
+            )}
           </Link>
         );
       })}
@@ -166,10 +171,10 @@ export function OpsShell({
     .toUpperCase();
 
   const sidebar = (
-    <div className="flex h-full flex-col bg-ink text-ink-foreground">
+    <div className="flex h-full flex-col bg-gradient-to-b from-[#120b2e] via-ink to-ink text-ink-foreground">
       <div className="border-b border-ink-border px-4 py-4">
         <Link href="/">
-          <Logo variant="dark" className="h-7" />
+          <Logo variant="dark" className="h-10" />
         </Link>
         <p className="mt-2 text-xs font-semibold" suppressHydrationWarning>
           {business}
@@ -180,9 +185,9 @@ export function OpsShell({
         <NavLinks area={area} onNavigate={() => setOpen(false)} />
       </div>
       <div className="border-t border-ink-border p-3">
-        <div className="flex items-center gap-2.5 rounded-lg px-2 py-1.5">
-          <Avatar className="h-8 w-8">
-            <AvatarFallback className="bg-primary text-xs text-primary-foreground">
+        <div className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.05] px-2.5 py-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur">
+          <Avatar className="h-9 w-9 ring-2 ring-brand-lavender/40">
+            <AvatarFallback className="bg-gradient-to-br from-brand-indigo to-brand-lavender text-xs font-bold text-primary-foreground">
               {initials}
             </AvatarFallback>
           </Avatar>
@@ -200,11 +205,12 @@ export function OpsShell({
     <div className="flex min-h-dvh flex-col">
       <DemoBanner />
       <div className="flex flex-1">
-        <aside className="sticky top-0 hidden h-[calc(100dvh-28px)] w-60 shrink-0 border-r border-ink-border lg:block">
+        <aside className="sticky top-0 hidden h-[calc(100dvh-28px)] w-60 shrink-0 lg:block">
           {sidebar}
         </aside>
-        <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b bg-background/90 px-4 backdrop-blur lg:hidden">
+        <div className="ops-shell flex min-w-0 flex-1 flex-col">
+          <div className="ops-aurora" aria-hidden />
+          <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-white/40 bg-white/60 px-4 backdrop-blur-xl lg:hidden">
             <Sheet open={open} onOpenChange={setOpen}>
               <SheetTrigger asChild>
                 <Button variant="ghost" size="icon" aria-label="Open navigation">
@@ -216,7 +222,7 @@ export function OpsShell({
                 {sidebar}
               </SheetContent>
             </Sheet>
-            <Logo variant="light" className="h-6" />
+            <Logo variant="light" className="h-8" />
           </header>
           <main className="flex-1 p-4 md:p-6 lg:p-8">{children}</main>
         </div>

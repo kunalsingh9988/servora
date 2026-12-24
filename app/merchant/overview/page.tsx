@@ -20,6 +20,7 @@ import { demo } from "@/server/demo";
 import { formatINR } from "@/lib/money";
 import { timeAgo } from "@/lib/dates";
 import { RevenueChart } from "@/components/merchant/charts";
+import { CountUp } from "@/components/ops/count-up";
 
 export const metadata: Metadata = { title: "Overview" };
 
@@ -33,10 +34,10 @@ export default function OverviewPage() {
   );
 
   const kpis = [
-    { label: "Captured today", value: formatINR(k.capturedPaise), icon: CreditCard, sub: "verified payments only" },
-    { label: "Orders today", value: String(k.ordersToday), icon: ReceiptText, sub: `${k.activeTables} tables active` },
-    { label: "Pending / failed", value: `${formatINR(k.pendingPaise)}`, icon: CircleAlert, sub: `${k.failedCount} failed attempts` },
-    { label: "Avg. order value", value: formatINR(k.avgOrderValuePaise), icon: TrendingUp, sub: "accepted orders" },
+    { label: "Captured today", num: k.capturedPaise, format: "inr" as const, icon: CreditCard, sub: "verified payments only" },
+    { label: "Orders today", num: k.ordersToday, format: "int" as const, icon: ReceiptText, sub: `${k.activeTables} tables active` },
+    { label: "Pending / failed", num: k.pendingPaise, format: "inr" as const, icon: CircleAlert, sub: `${k.failedCount} failed attempts` },
+    { label: "Avg. order value", num: k.avgOrderValuePaise, format: "inr" as const, icon: TrendingUp, sub: "accepted orders" },
   ];
 
   return (
@@ -51,10 +52,18 @@ export default function OverviewPage() {
           </>
         }
         description="Business day in Asia/Kolkata · cancelled, refunded and pending amounts are never counted as sales"
-      />
+      >
+        <span className="flex items-center gap-2 rounded-full border border-white/70 bg-white/60 px-3.5 py-1.5 text-xs font-semibold text-primary shadow-sm backdrop-blur-xl">
+          <span className="relative flex h-2 w-2">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-70" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-success" />
+          </span>
+          Live · realtime sync
+        </span>
+      </PageHeader>
 
       <ProfileGate empty={<WorkspaceWelcome />}>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="stagger-rise grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {kpis.map((s) => (
           <Card key={s.label}>
             <CardContent className="p-4">
@@ -62,10 +71,12 @@ export default function OverviewPage() {
                 <p className="text-xs font-medium text-muted-foreground">
                   {s.label}
                 </p>
-                <s.icon className="h-4 w-4 text-muted-foreground/60" />
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-brand-indigo to-brand-lavender text-primary-foreground shadow-md shadow-primary/25">
+                  <s.icon className="h-4 w-4" />
+                </span>
               </div>
               <p className="mt-2 font-display text-2xl font-bold tabular-nums">
-                {s.value}
+                <CountUp value={s.num} format={s.format} />
               </p>
               <p className="mt-0.5 text-xs text-muted-foreground">{s.sub}</p>
             </CardContent>
@@ -73,7 +84,7 @@ export default function OverviewPage() {
         ))}
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-3">
+      <div className="stagger-rise mt-6 grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader className="flex-row items-center justify-between space-y-0">
             <CardTitle className="text-base">This week</CardTitle>
