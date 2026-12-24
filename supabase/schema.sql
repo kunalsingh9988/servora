@@ -152,6 +152,33 @@ begin
 end;
 $$;
 
+
+-- atomic first-login provisioning — security definer sidesteps the RLS
+-- chicken-and-egg (a fresh tenant can't pass is_tenant_member SELECT yet,
+-- and INSERT…RETURNING requires it), and is idempotent per user.
+create or replace function public.provision_tenant(
+  p_slug text, p_trading_name text, p_city text,
+  p_outlet_name text, p_owner_name text
+) returns uuid
+language plpgsql security definer
+set search_path = public
+as $$
+declare
+  v_tenant uuid;
+  v_existing uuid;
+begin
+  if auth.uid() is null then raise exception 'not authenticated'; end if;
+
+  select tenant_id into v_existing from tenant_members where user_id = auth.uid() limit 1;
+  if v_existing is not null then return v_existing; end if;
+
+  insert into tenants (slug, trading_name, city) values (p_slug, p_trading_name, p_city) returning id into v_tenant;
+  insert into tenant_members (tenant_id, user_id, role, full_name) values (v_tenant, auth.uid(), 'OWNER', p_owner_name);
+  insert into outlets (tenant_id, name, city) values (v_tenant, p_outlet_name, p_city);
+  return v_tenant;
+end;
+$$;
+
 -- ───────────────────────── RLS ─────────────────────────
 
 -- idempotent re-runs: policies are dropped before re-creation
@@ -268,3 +295,16 @@ create policy menu_images_auth_update on storage.objects
   for update using (bucket_id = 'menu-images' and auth.uid() is not null);
 create policy menu_images_auth_delete on storage.objects
   for delete using (bucket_id = 'menu-images' and auth.uid() is not null);
+
+-- ───────────────────────── API role grants ─────────────────────────
+-- RLS scopes rows, but the API roles first need table-level privileges.
+-- service_role bypasses RLS by design; authenticated is row-scoped by the
+-- policies above; anon gets nothing (guests are mediated by service role).
+
+grant usage on schema public to authenticated, service_role;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant select, insert, update, delete on all tables in schema public to service_role;
+grant execute on all functions in schema public to authenticated;
+grant execute on all functions in schema public to service_role;
+alter default privileges in schema public
+  grant select, insert, update, delete on tables to authenticated, service_role;

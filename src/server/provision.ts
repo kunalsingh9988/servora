@@ -37,32 +37,18 @@ export async function ensureProvisioned() {
   const outletName = meta.outlet_name?.trim() || "Main outlet";
   const city = meta.city?.trim() || null;
 
-  // unique-enough slug: base + random suffix
+  // unique-enough slug: base + random suffix. The RPC is atomic and
+  // security-definer — chained client inserts dead-end on RLS (a fresh
+  // tenant can't pass the member SELECT that INSERT…RETURNING requires).
   const slug = `${slugify(businessName)}-${crypto.randomUUID().slice(0, 6)}`;
 
-  const { data: tenant, error: terr } = await supabase
-    .from("tenants")
-    .insert({ slug, trading_name: businessName, city })
-    .select("id")
-    .single();
-  if (terr || !tenant) return null;
-
-  const { error: merr } = await supabase
-    .from("tenant_members")
-    .insert({
-      tenant_id: tenant.id,
-      user_id: user.id,
-      role: "OWNER",
-      full_name: meta.owner_name?.trim() || null,
-    });
-  if (merr) return null;
-
-  await supabase.from("outlets").insert({
-    tenant_id: tenant.id,
-    name: outletName,
-    type: "RESTAURANT",
-    city,
+  const { data: tenantId, error } = await supabase.rpc("provision_tenant", {
+    p_slug: slug,
+    p_trading_name: businessName,
+    p_city: city,
+    p_outlet_name: outletName,
+    p_owner_name: meta.owner_name?.trim() || null,
   });
-
-  return tenant.id as string;
+  if (error || !tenantId) return null;
+  return tenantId as string;
 }
