@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Printer, QrCode as QrIcon, RefreshCw } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { printSingleElement } from "@/lib/print-single";
 import type { ServicePoint } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -97,7 +98,7 @@ export function QrManager({
         {withTokens.map((t) => {
           const url = `${ORIGIN}/q/${t.qrToken}`;
           return (
-            <Card key={t.id}>
+            <Card key={t.id} id={`qr-card-${t.id}`}>
               <CardContent className="flex flex-col items-center p-5">
                 <div className="rounded-xl bg-white p-3">
                   <QRCode
@@ -114,7 +115,16 @@ export function QrManager({
                   Scan to order · {t.type.toLowerCase()}
                 </p>
                 <div className="mt-3 flex items-center gap-2">
-                  <Badge variant="success">Active</Badge>
+                  <Badge variant="success" className="no-print">Active</Badge>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="no-print"
+                    onClick={() => printSingleElement(`qr-card-${t.id}`)}
+                    title={`Print only ${t.label}`}
+                  >
+                    <Printer className="h-3.5 w-3.5" /> Print
+                  </Button>
                   <Button
                     variant="outline"
                     size="sm"
@@ -124,7 +134,7 @@ export function QrManager({
                     <RefreshCw className="h-3.5 w-3.5" /> Rotate
                   </Button>
                 </div>
-                <p className="mt-2 max-w-full truncate font-mono text-[10px] text-muted-foreground">
+                <p className="no-print mt-2 max-w-full truncate font-mono text-[10px] text-muted-foreground">
                   {t.qrToken}
                 </p>
               </CardContent>

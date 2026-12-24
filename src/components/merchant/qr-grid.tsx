@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Printer, RefreshCw } from "lucide-react";
 import QRCode from "react-qr-code";
+import { printSingleElement } from "@/lib/print-single";
 import { toast } from "sonner";
 import type { ServicePoint } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
@@ -43,7 +44,7 @@ export function QrGrid({
           const isRevoked = revoked.includes(p.id);
           const url = `${ORIGIN}/q/${token}`;
           return (
-            <Card key={p.id} className={isRevoked ? "opacity-60" : ""}>
+            <Card key={p.id} id={`qr-card-${p.id}`} className={isRevoked ? "opacity-60" : ""}>
               <CardContent className="flex flex-col items-center p-5">
                 <div className="rounded-xl bg-white p-3">
                   <QRCode
@@ -62,9 +63,20 @@ export function QrGrid({
                   Scan to order · {p.type.toLowerCase()}
                 </p>
                 <div className="mt-3 flex items-center gap-2">
-                  <Badge variant={isRevoked ? "destructive" : "success"}>
+                  <Badge variant={isRevoked ? "destructive" : "success"} className="no-print">
                     {isRevoked ? "Revoked" : "Active"}
                   </Badge>
+                  {!isRevoked && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="no-print"
+                      onClick={() => printSingleElement(`qr-card-${p.id}`)}
+                      title={`Print only ${p.label}`}
+                    >
+                      <Printer className="h-3.5 w-3.5" /> Print
+                    </Button>
+                  )}
                   <Button
                     variant="outline"
                     size="sm"
@@ -77,7 +89,7 @@ export function QrGrid({
                     <RefreshCw className="h-3.5 w-3.5" /> Rotate
                   </Button>
                 </div>
-                <p className="mt-2 max-w-full truncate font-mono text-[10px] text-muted-foreground">
+                <p className="no-print mt-2 max-w-full truncate font-mono text-[10px] text-muted-foreground">
                   {url}
                 </p>
               </CardContent>

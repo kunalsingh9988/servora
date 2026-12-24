@@ -362,3 +362,26 @@ a > [data-slot="card"]:hover,
     animation: none !important;
   }
 }
+
+/* single-element printing — everything but the target is invisible,
+   the target is lifted out of flow, centered, enlarged and flattened */
+@media print {
+  body.printing-single * {
+    visibility: hidden !important;
+  }
+  body.printing-single .print-target,
+  body.printing-single .print-target * {
+    visibility: visible !important;
+  }
+  body.printing-single .print-target {
+    position: fixed !important;
+    left: 50% !important;
+    top: 42% !important;
+    transform: translate(-50%, -50%) scale(1.35) !important;
+    background: #ffffff !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+    border: 1px solid #e4e4e7 !important;
+  }
+}
