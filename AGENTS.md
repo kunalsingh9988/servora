@@ -44,3 +44,16 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Performance (learned the hard way — do not regress)
+
+- **Vercel functions are pinned to `bom1` in `vercel.json`** because Supabase
+  is in ap-south-1 (Mumbai). Removing this makes every server-side query cross
+  continents (~250ms extra per roundtrip). Verify with
+  `curl -sD - -o /dev/null <url> | grep x-vercel-id` — should show `bom1::bom1`.
+- Middleware must stay session-check-free: no `supabase.auth.getUser()` in the
+  middleware path — it costs a network roundtrip on every request.
+- `src/lib/use-auth-identity.ts` has a module-level cache — invalidate it
+  after any mutation that changes tenant/profile data (see settings save).
+- Never delete auth users except exact emails created by your own tests —
+  real signups share the same system.
