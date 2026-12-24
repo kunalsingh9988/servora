@@ -153,9 +153,11 @@ export function OpsShell({
   const [open, setOpen] = useState(false);
   const identity = useAuthIdentity();
   const cfg = navConfig[area];
-  const business = area !== "admin" && identity ? identity.businessName : cfg.title;
-  const owner = identity ? identity.ownerName : "Kunal Singh";
-  const email = identity ? identity.email : "kunal@brewbloom.example";
+  const loading = identity === undefined;
+  const business =
+    area !== "admin" && identity ? identity.businessName : loading ? "…" : cfg.title;
+  const owner = identity ? identity.ownerName : loading ? "…" : "Kunal Singh";
+  const email = identity ? identity.email : loading ? "" : "kunal@brewbloom.example";
   const initials = owner
     .split(/\s+/)
     .map((w) => w[0])
@@ -172,7 +174,7 @@ export function OpsShell({
         <p className="mt-2 text-xs font-semibold" suppressHydrationWarning>
           {business}
         </p>
-        <p className="text-[11px] text-ink-muted">{cfg.role} · {identity ? "live account" : "demo account"}</p>
+        <p className="text-[11px] text-ink-muted">{cfg.role} · {loading ? "signing in…" : identity ? "live account" : "demo account"}</p>
       </div>
       <div className="flex-1 overflow-y-auto p-3">
         <NavLinks area={area} onNavigate={() => setOpen(false)} />

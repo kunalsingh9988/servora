@@ -77,7 +77,7 @@ export function WorkspaceWelcome() {
         <h2 className="font-display text-lg font-bold">Get your first order in</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {nextSteps.map((a) => (
-            <Link key={a.href} href={a.href}>
+            <Link key={a.t} href={a.href}>
               <Card className="h-full transition-shadow hover:shadow-md">
                 <CardContent className="flex items-center gap-3 p-4">
                   <a.icon className="h-5 w-5 shrink-0 text-primary dark:text-brand-lavender" />

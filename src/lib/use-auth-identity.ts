@@ -11,11 +11,12 @@ export interface AuthIdentity {
 }
 
 /**
- * The signed-in user's identity for shell chrome — null when logged out,
- * which keeps surfaces in sample-café demo mode.
+ * The signed-in user's identity for shell chrome — undefined while loading
+ * (render nothing rather than the sample fallback), null when logged out
+ * (surfaces stay in labelled demo mode), object when signed in.
  */
-export function useAuthIdentity(): AuthIdentity | null {
-  const [identity, setIdentity] = useState<AuthIdentity | null>(null);
+export function useAuthIdentity(): AuthIdentity | null | undefined {
+  const [identity, setIdentity] = useState<AuthIdentity | null | undefined>(undefined);
 
   useEffect(() => {
     const supabase = createClient();
@@ -25,7 +26,11 @@ export function useAuthIdentity(): AuthIdentity | null {
       const {
         data: { user },
       } = await supabase.auth.getUser();
-      if (!user || cancelled) return;
+      if (cancelled) return;
+      if (!user) {
+        setIdentity(null);
+        return;
+      }
 
       const meta = user.user_metadata as { owner_name?: string; business_name?: string };
       const { data: membership } = await supabase
