@@ -5,41 +5,24 @@ import type {
   SupportTicket,
 } from "@/lib/types";
 import { DEMO_TENANT_ID } from "@/lib/constants";
+import { PLANS } from "@/lib/plans";
 
 const mins = (n: number) => new Date(Date.now() - n * 60_000).toISOString();
 const days = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
 
 /**
- * Pricing is NOT published — PRODUCT_SPEC §6.9 forbids inventing final
- * amounts. Plans render as "pilot / contact us" until the owner approves
- * public pricing.
+ * Plan catalog mirrors the owner-approved source of truth in
+ * `@/lib/plans` — amounts are real and published. Kept in the fixtures
+ * shape (Plan type) for the demo accessors and admin surfaces.
  */
-export const plans: Plan[] = [
-  {
-    slug: "pilot",
-    name: "Pilot",
-    monthlyPaise: null,
-    includedPoints: 15,
-    includedOutlets: 1,
-    features: ["QR ordering", "KDS + waiter panel", "Pay-at-counter", "Basic analytics"],
-  },
-  {
-    slug: "starter",
-    name: "Starter",
-    monthlyPaise: null,
-    includedPoints: 25,
-    includedOutlets: 2,
-    features: ["Everything in Pilot", "Online payments", "Menu options & variants", "Staff roles"],
-  },
-  {
-    slug: "growth",
-    name: "Growth",
-    monthlyPaise: null,
-    includedPoints: 60,
-    includedOutlets: 5,
-    features: ["Everything in Starter", "Multi-outlet reports", "Priority support"],
-  },
-];
+export const plans: Plan[] = PLANS.map((p) => ({
+  slug: p.slug,
+  name: p.name,
+  monthlyPaise: p.monthlyPaise,
+  includedPoints: p.includedPoints,
+  includedOutlets: p.includedOutlets,
+  features: [...(p.includes ? [p.includes.replace(", plus…", "")] : []), ...p.features],
+}));
 
 export const subscriptions: Subscription[] = [
   {

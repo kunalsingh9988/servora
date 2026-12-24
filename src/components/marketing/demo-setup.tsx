@@ -8,14 +8,11 @@ import {
   ArrowRight,
   Building2,
   Check,
-  ChefHat,
   CircleCheck,
   Lock,
   Mail,
   MapPin,
   Phone,
-  Rocket,
-  Sparkles,
   Store,
   User,
 } from "lucide-react";
@@ -27,42 +24,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LogoMark } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
+import { PLANS, formatPlanPrice } from "@/lib/plans";
 
 const inputCls =
   "h-12 rounded-xl border-border/70 bg-muted/30 px-4 text-[15px] placeholder:text-muted-foreground/45 focus-visible:border-primary/60 focus-visible:bg-card";
 
-const plans = [
-  {
-    slug: "pilot",
-    name: "Pilot",
-    icon: Rocket,
-    scale: "15 service points · 1 outlet",
-    includes: null,
-    features: ["QR ordering", "KDS + waiter panel", "Pay-at-counter", "Basic analytics"],
-  },
-  {
-    slug: "starter",
-    name: "Starter",
-    icon: ChefHat,
-    scale: "25 service points · 2 outlets",
-    includes: "Everything in Pilot, plus…",
-    features: ["Online payments", "Menu options & variants", "Staff roles"],
-    popular: true,
-  },
-  {
-    slug: "growth",
-    name: "Growth",
-    icon: Sparkles,
-    scale: "60 service points · 5 outlets",
-    includes: "Everything in Starter, plus…",
-    features: ["Multi-outlet reports", "Priority support", "Dedicated onboarding"],
-  },
-] as const;
-
 const steps = [
   { title: "Tell us about your restaurant", sub: "The basics — you can always change these later." },
   { title: "How can we reach you?", sub: "Your contact details stay private — no spam, ever." },
-  { title: "Pick the plan that fits", sub: "Every plan is free during the pilot — switch anytime." },
+  { title: "Pick the plan that fits", sub: "Flat monthly pricing, zero commission — free while the pilot runs." },
   { title: "Secure your account", sub: "Last step — set a password and your workspace is ready." },
 ];
 
@@ -354,7 +324,7 @@ export function DemoSetup() {
           {/* ── step 3 · plan ── */}
           {step === 2 && (
             <div className="mt-7 grid gap-4 sm:grid-cols-3">
-              {plans.map((p) => {
+              {PLANS.map((p) => {
                 const active = form.plan === p.slug;
                 return (
                   <button
@@ -378,9 +348,12 @@ export function DemoSetup() {
                       <p className="text-sm font-semibold text-foreground/90">{p.name}</p>
                       <p className="mt-2 flex items-baseline gap-1.5">
                         <span className="font-display text-[2rem] font-extrabold leading-none tracking-tight">
-                          Free
+                          {formatPlanPrice(p.monthlyPaise)}
                         </span>
-                        <span className="text-xs text-muted-foreground">during pilot</span>
+                        <span className="text-xs text-muted-foreground">/month</span>
+                      </p>
+                      <p className="mt-1 text-[11px] font-medium text-success">
+                        Free during pilot — no charge before launch
                       </p>
                       <span
                         className={cn(
@@ -406,7 +379,7 @@ export function DemoSetup() {
                           <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
                             <Check className="h-2.5 w-2.5" strokeWidth={3.5} />
                           </span>
-                          {p.scale}
+                          {p.includedPoints} service points · {p.includedOutlets} outlet{p.includedOutlets > 1 ? "s" : ""}
                         </li>
                         {p.features.map((f) => (
                           <li key={f} className="flex items-start gap-2 text-[13px]">
@@ -422,8 +395,9 @@ export function DemoSetup() {
                 );
               })}
               <p className="text-xs leading-relaxed text-muted-foreground/80 sm:col-span-3">
-                Free while in beta — pick what matches your scale; switch anytime.
-                Public pricing is announced after the pilot cohort.
+                No charge today — pilot merchants use every feature free. Billing
+                starts only when payments launch, with advance notice, and you can
+                switch or cancel anytime. Zero commission on orders, always.
               </p>
             </div>
           )}
@@ -468,7 +442,7 @@ export function DemoSetup() {
               <div className="rounded-xl bg-muted/50 px-4 py-3 text-[13px] leading-relaxed text-muted-foreground">
                 Signing up as <strong className="text-foreground">{form.email}</strong> for{" "}
                 <strong className="text-foreground">{form.businessName}</strong> ·{" "}
-                {plans.find((p) => p.slug === form.plan)?.name} plan
+                {PLANS.find((p) => p.slug === form.plan)?.name} plan
               </div>
             </div>
           )}

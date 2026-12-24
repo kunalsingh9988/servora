@@ -263,7 +263,7 @@ export interface StaffMember {
 export interface Plan {
   slug: string;
   name: string;
-  monthlyPaise: number | null; // null => owner-approved pricing pending
+  monthlyPaise: number | null; // null only for legacy unpriced rows — catalog is priced (src/lib/plans.ts)
   includedPoints: number;
   includedOutlets: number;
   features: string[];
