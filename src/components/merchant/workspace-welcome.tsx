@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { useAuthIdentity } from "@/lib/use-auth-identity";
+import { ProductTour, TourReplayButton } from "@/components/ops/product-tour";
 
 const zeroKpis = [
   { label: "Captured today", value: "₹0", icon: CreditCard, sub: "verified payments only" },
@@ -73,8 +74,12 @@ export function WorkspaceWelcome() {
         ))}
       </div>
 
+      <ProductTour />
       <div className="mt-6">
-        <h2 className="font-display text-lg font-bold">Get your first order in</h2>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="font-display text-lg font-bold">Get your first order in</h2>
+          <TourReplayButton />
+        </div>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {nextSteps.map((a) => (
             <Link key={a.t} href={a.href}>
