@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { getClientUser } from "@/lib/auth-state";
 
 /**
  * Renders `empty` when the visitor is a signed-in merchant — a fresh
@@ -21,7 +22,7 @@ export function ProfileGate({
   useEffect(() => {
     const supabase = createClient();
     let cancelled = false;
-    supabase.auth.getUser().then(({ data: { user } }) => {
+    getClientUser().then((user) => {
       if (!cancelled) setSignedIn(Boolean(user));
     });
     const {

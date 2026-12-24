@@ -37,9 +37,19 @@ export async function updateSession(request: NextRequest) {
     },
   );
 
+  // Refreshing the session is the ONLY reason to touch the network here,
+  // and it's pointless while the access token is still valid. getSession
+  // parses cookies locally (free); the expensive getUser roundtrip only
+  // runs when the token is expired or about to be — roughly once an hour
+  // per user instead of on every single request.
   const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    data: { session },
+  } = await supabase.auth.getSession();
+  const expiresAt = session?.expires_at ?? 0;
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  if (!session || expiresAt < nowSeconds + 60) {
+    await supabase.auth.getUser();
+  }
 
   return response;
 }

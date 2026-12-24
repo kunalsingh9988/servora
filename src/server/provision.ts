@@ -1,4 +1,5 @@
 import { createServerSupabase } from "@/lib/supabase/server";
+import { getServerUser } from "@/server/tenant";
 
 const slugify = (s: string) =>
   s
@@ -14,9 +15,8 @@ const slugify = (s: string) =>
  */
 export async function ensureProvisioned() {
   const supabase = await createServerSupabase();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // cached cookie read shared with the rest of the request — no roundtrip
+  const user = await getServerUser();
   if (!user) return null;
 
   const { data: existing } = await supabase

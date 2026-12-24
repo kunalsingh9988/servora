@@ -40,6 +40,7 @@ export function RealSettings({
     setBusy(false);
     if (e1 || e2) return toast.error("Couldn't save — try again");
     toast.success("Settings saved");
+    window.dispatchEvent(new Event("servora:identity-refresh"));
     router.refresh();
   }
 
