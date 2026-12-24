@@ -5,6 +5,28 @@ Statuses: NOT_STARTED / IN_PROGRESS / BLOCKED / VERIFIED
 
 ## Sessions
 
+### 2026-12-23 (later) — Backend live and verified end-to-end
+
+Schema applied to the project database (direct postgres connection —
+`db.<ref>.supabase.co` works with the database password; the apply script
+tries poolers as fallback). Two production-grade fixes were needed beyond
+the first-cut schema, both now canonical in `supabase/schema.sql`:
+
+- **API grants**: tables in `public` need explicit `grant … to authenticated
+  / service_role` — without them PostgREST returns 42501 for every call.
+- **Provisioning deadlock**: `INSERT … RETURNING` requires the row to pass
+  SELECT policies, but a fresh tenant has no members yet — solved with the
+  security-definer `provision_tenant` RPC (atomic, idempotent).
+
+**Verified against the live project** (headless browser, two independent
+sessions): sign-in → provisioning → wizard writes 4 tables + categories +
+item to Postgres → QR generation → guest scan resolves to the real menu
+with correct table branding → order placed with correct tax math
+(#1002: ₹249×2 + 5% = ₹522.90) → kitchen board receives the ticket over
+Realtime without reload → accepting it moves the guest's tracker to
+"accepted" live across sessions. Zero console errors.
+
+
 ### 2026-12-23 — Supabase backend wired (schema application pending)
 
 The owner supplied live Supabase credentials (new-style `sb_publishable` /
