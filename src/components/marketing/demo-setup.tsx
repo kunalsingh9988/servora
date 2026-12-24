@@ -3,60 +3,124 @@
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowRight, Building2, CircleCheck } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Building2,
+  Check,
+  ChefHat,
+  CircleCheck,
+  Lock,
+  Mail,
+  MapPin,
+  Phone,
+  Rocket,
+  Sparkles,
+  Store,
+  User,
+} from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useSession } from "@/lib/use-session";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { LogoMark } from "@/components/brand/logo";
+import { cn } from "@/lib/utils";
 
-const fields = [
-  { key: "ownerName", label: "Your name", placeholder: "e.g. Priya Sharma", autoComplete: "name" },
-  { key: "email", label: "Work email", placeholder: "you@restaurant.in", autoComplete: "email", type: "email" },
-  { key: "password", label: "Password", placeholder: "8+ characters", autoComplete: "new-password", type: "password" },
-  { key: "businessName", label: "Restaurant / café name", placeholder: "e.g. Nirvana Café", autoComplete: "organization" },
-  { key: "outletName", label: "Outlet / branch", placeholder: "e.g. Civil Lines", autoComplete: "off" },
-  { key: "city", label: "City", placeholder: "e.g. Bhilai", autoComplete: "address-level2" },
+const inputCls =
+  "h-12 rounded-xl border-border/70 bg-muted/30 px-4 text-[15px] placeholder:text-muted-foreground/45 focus-visible:border-primary/60 focus-visible:bg-card";
+
+const plans = [
+  {
+    slug: "pilot",
+    name: "Pilot",
+    icon: Rocket,
+    tagline: "Single outlet, getting started",
+    points: "15 service points · 1 outlet",
+    features: ["QR ordering", "KDS + waiter panel", "Pay-at-counter"],
+  },
+  {
+    slug: "starter",
+    name: "Starter",
+    icon: ChefHat,
+    tagline: "Busy dining rooms",
+    points: "25 service points · 2 outlets",
+    features: ["Everything in Pilot", "Online payments", "Staff roles"],
+    recommended: true,
+  },
+  {
+    slug: "growth",
+    name: "Growth",
+    icon: Sparkles,
+    tagline: "Multi-outlet brands",
+    points: "60 service points · 5 outlets",
+    features: ["Everything in Starter", "Multi-outlet reports", "Priority support"],
+  },
 ] as const;
 
+const steps = [
+  { title: "Tell us about your restaurant", sub: "The basics — you can always change these later." },
+  { title: "How can we reach you?", sub: "Your contact details stay private — no spam, ever." },
+  { title: "Pick the plan that fits", sub: "Every plan is free during the pilot — switch anytime." },
+  { title: "Secure your account", sub: "Last step — set a password and your workspace is ready." },
+];
+
+type Form = {
+  businessName: string;
+  city: string;
+  outletName: string;
+  ownerName: string;
+  phone: string;
+  email: string;
+  password: string;
+  confirm: string;
+  plan: string;
+};
+
 /**
- * Real signup: creates the Supabase auth account with the restaurant details
- * in user metadata — the first sign-in provisions the tenant, outlet and
- * membership from it (see provision.ts).
+ * Signup as a guided wizard: restaurant → contact → plan → password.
+ * Account creation happens once at the final step — everything before it
+ * is collected locally and passed through as auth metadata, which the
+ * first sign-in provisions into tenant rows (see provision.ts).
  */
 export function DemoSetup() {
   const router = useRouter();
   const session = useSession();
-  const [form, setForm] = useState({
+  const [step, setStep] = useState(0);
+  const [form, setForm] = useState<Form>({
+    businessName: "",
+    city: "",
+    outletName: "",
     ownerName: "",
+    phone: "",
     email: "",
     password: "",
-    businessName: "",
-    outletName: "",
-    city: "",
+    confirm: "",
+    plan: "starter",
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmSent, setConfirmSent] = useState(false);
 
-  const valid =
-    form.ownerName.trim() &&
-    form.businessName.trim() &&
-    form.outletName.trim() &&
-    form.city.trim() &&
-    form.password.length >= 8 &&
-    /.+@.+\..+/.test(form.email);
+  const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement>) =>
+    setForm((f) => ({ ...f, [k]: e.target.value }));
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!valid) {
-      setError("Fill in every field — password needs at least 8 characters");
-      return;
-    }
+  const phoneDigits = form.phone.replace(/[^\d]/g, "").replace(/^91(?=\d{10}$)/, "");
+  const stepValid = [
+    form.businessName.trim().length > 1 && form.city.trim().length > 1,
+    form.ownerName.trim().length > 1 &&
+      phoneDigits.length === 10 &&
+      /.+@.+\..+/.test(form.email.trim()),
+    form.plan.length > 0,
+    form.password.length >= 8 && form.password === form.confirm,
+  ][step];
+
+  async function submit() {
     setLoading(true);
     setError(null);
     const supabase = createClient();
+    const phone = `+91${phoneDigits}`;
     const { data, error: err } = await supabase.auth.signUp({
       email: form.email.trim(),
       password: form.password,
@@ -67,6 +131,8 @@ export function DemoSetup() {
           business_name: form.businessName.trim(),
           outlet_name: form.outletName.trim(),
           city: form.city.trim(),
+          phone,
+          plan: form.plan,
         },
       },
     });
@@ -80,7 +146,6 @@ export function DemoSetup() {
       return;
     }
     if (data.session) {
-      // email confirmation disabled — straight in
       router.push("/merchant/onboarding");
       router.refresh();
       return;
@@ -89,9 +154,17 @@ export function DemoSetup() {
     setLoading(false);
   }
 
+  function advance(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    if (!stepValid) return;
+    if (step < 3) setStep(step + 1);
+    else void submit();
+  }
+
   if (session) {
     return (
-      <Card className="mt-8 border-primary/30 bg-primary/5">
+      <Card className="border-primary/30 bg-primary/5">
         <CardContent className="flex flex-col items-center gap-3 p-8 text-center">
           <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/15 text-primary">
             <Building2 className="h-6 w-6" />
@@ -114,18 +187,17 @@ export function DemoSetup() {
 
   if (confirmSent) {
     return (
-      <Card className="mt-8 border-success/30 bg-success/5">
-        <CardContent className="flex flex-col items-center gap-3 p-8 text-center">
-          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-success/15 text-success">
-            <CircleCheck className="h-6 w-6" />
+      <Card className="rounded-3xl border-success/30 bg-success/5 shadow-lg">
+        <CardContent className="flex flex-col items-center gap-3 p-10 text-center">
+          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-success/15 text-success">
+            <CircleCheck className="h-7 w-7" />
           </span>
-          <p className="font-display text-lg font-bold">Check your inbox</p>
-          <p className="max-w-sm text-sm text-muted-foreground">
-            We sent a verification link to <strong>{form.email}</strong>. Click
-            it, sign in, and your workspace setup begins — tables, menu, QR
-            codes.
+          <p className="font-display text-xl font-bold">Check your inbox</p>
+          <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
+            We sent a verification link to <strong className="text-foreground">{form.email}</strong>.
+            Click it, and your workspace setup begins — tables, menu, QR codes.
           </p>
-          <Button asChild className="mt-2">
+          <Button asChild className="mt-3 rounded-full px-6">
             <Link href="/login">
               Go to sign in <ArrowRight className="h-4 w-4" />
             </Link>
@@ -136,55 +208,299 @@ export function DemoSetup() {
   }
 
   return (
-    <Card className="mt-8">
-      <CardContent className="p-6">
-        <div className="flex items-start gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-            <Building2 className="h-5 w-5" />
-          </span>
-          <div>
-            <p className="font-display text-lg font-bold">
-              Create your workspace
-            </p>
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              Real account, real data — set up tables, menu and QR codes, then
-              order end-to-end. Free while in beta.
-            </p>
+    <Card className="overflow-hidden rounded-3xl border-border/60 shadow-xl shadow-primary/[0.08]">
+      <CardContent className="p-0">
+        {/* brand row + progress — the wizard chrome */}
+        <div className="px-7 pt-7 sm:px-10">
+          <div className="flex items-center gap-2.5">
+            <LogoMark variant="light" className="h-7" />
           </div>
+          <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-muted">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-brand-indigo to-brand-lavender transition-all duration-500 ease-out"
+              style={{ width: `${((step + 1) / 4) * 100}%` }}
+            />
+          </div>
+          <p className="mt-2.5 text-xs font-medium tracking-wide text-muted-foreground">
+            Step {step + 1} of 4
+          </p>
         </div>
-        <form onSubmit={submit} className="mt-5 grid gap-4 sm:grid-cols-2">
-          {fields.map((f) => (
-            <div key={f.key} className="space-y-1.5">
-              <Label htmlFor={`demo-${f.key}`}>{f.label}</Label>
-              <Input
-                id={`demo-${f.key}`}
-                type={"type" in f ? f.type : "text"}
-                placeholder={f.placeholder}
-                autoComplete={f.autoComplete}
-                value={form[f.key]}
-                onChange={(e) =>
-                  setForm((s) => ({ ...s, [f.key]: e.target.value }))
-                }
-              />
+
+        <form onSubmit={advance} className="px-7 pb-8 pt-5 sm:px-10">
+          <h3 className="font-display text-2xl font-extrabold tracking-tight sm:text-[1.7rem]">
+            {steps[step].title}
+          </h3>
+          <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+            {steps[step].sub}
+          </p>
+
+          {/* ── step 1 · restaurant ── */}
+          {step === 0 && (
+            <div className="mt-7 grid gap-5">
+              <div className="space-y-2">
+                <Label htmlFor="ws-biz" className="flex items-center gap-1.5 text-[13px] font-semibold">
+                  <Store className="h-3.5 w-3.5 text-primary/70" />
+                  Restaurant / café name
+                </Label>
+                <Input
+                  id="ws-biz"
+                  className={inputCls}
+                  placeholder="e.g. Nirvana Café"
+                  autoComplete="organization"
+                  value={form.businessName}
+                  onChange={set("businessName")}
+                  autoFocus
+                />
+              </div>
+              <div className="grid gap-5 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="ws-city" className="flex items-center gap-1.5 text-[13px] font-semibold">
+                    <MapPin className="h-3.5 w-3.5 text-primary/70" />
+                    City
+                  </Label>
+                  <Input
+                    id="ws-city"
+                    className={inputCls}
+                    placeholder="e.g. Bhilai"
+                    autoComplete="address-level2"
+                    value={form.city}
+                    onChange={set("city")}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="ws-outlet" className="flex items-center gap-1.5 text-[13px] font-semibold">
+                    <Building2 className="h-3.5 w-3.5 text-primary/70" />
+                    Outlet / branch
+                    <span className="ml-1 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                      optional
+                    </span>
+                  </Label>
+                  <Input
+                    id="ws-outlet"
+                    className={inputCls}
+                    placeholder="e.g. Civil Lines"
+                    value={form.outletName}
+                    onChange={set("outletName")}
+                  />
+                </div>
+              </div>
             </div>
-          ))}
+          )}
+
+          {/* ── step 2 · contact ── */}
+          {step === 1 && (
+            <div className="mt-7 grid gap-5">
+              <div className="space-y-2">
+                <Label htmlFor="ws-name" className="flex items-center gap-1.5 text-[13px] font-semibold">
+                  <User className="h-3.5 w-3.5 text-primary/70" />
+                  Your name
+                </Label>
+                <Input
+                  id="ws-name"
+                  className={inputCls}
+                  placeholder="e.g. Priya Sharma"
+                  autoComplete="name"
+                  value={form.ownerName}
+                  onChange={set("ownerName")}
+                  autoFocus
+                />
+              </div>
+              <div className="grid gap-5 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="ws-phone" className="flex items-center gap-1.5 text-[13px] font-semibold">
+                    <Phone className="h-3.5 w-3.5 text-primary/70" />
+                    Phone
+                  </Label>
+                  <div className="relative">
+                    <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-[15px] text-muted-foreground/70">
+                      +91
+                    </span>
+                    <Input
+                      id="ws-phone"
+                      type="tel"
+                      inputMode="numeric"
+                      className={cn(inputCls, "pl-13")}
+                      style={{ paddingLeft: "3.25rem" }}
+                      placeholder="98271 00000"
+                      autoComplete="tel-national"
+                      value={form.phone}
+                      onChange={set("phone")}
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="ws-email" className="flex items-center gap-1.5 text-[13px] font-semibold">
+                    <Mail className="h-3.5 w-3.5 text-primary/70" />
+                    Work email
+                  </Label>
+                  <Input
+                    id="ws-email"
+                    type="email"
+                    className={inputCls}
+                    placeholder="you@restaurant.in"
+                    autoComplete="email"
+                    value={form.email}
+                    onChange={set("email")}
+                  />
+                </div>
+              </div>
+              <p className="text-xs leading-relaxed text-muted-foreground/80">
+                This email becomes your sign-in. The phone number helps us reach
+                you during pilot onboarding — it&apos;s stored with your workspace.
+              </p>
+            </div>
+          )}
+
+          {/* ── step 3 · plan ── */}
+          {step === 2 && (
+            <div className="mt-7 grid gap-3.5">
+              {plans.map((p) => {
+                const active = form.plan === p.slug;
+                return (
+                  <button
+                    key={p.slug}
+                    type="button"
+                    onClick={() => setForm((f) => ({ ...f, plan: p.slug }))}
+                    aria-pressed={active}
+                    className={cn(
+                      "group relative flex items-center gap-4 rounded-2xl border-2 px-5 py-4 text-left transition-all duration-200",
+                      active
+                        ? "border-primary bg-brand-tint/60 shadow-sm"
+                        : "border-border/60 bg-card hover:border-primary/35 hover:bg-muted/40",
+                    )}
+                  >
+                    {"recommended" in p && p.recommended && (
+                      <span className="absolute -top-2.5 right-4 rounded-full bg-primary px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary-foreground shadow-sm">
+                        Recommended
+                      </span>
+                    )}
+                    <span
+                      className={cn(
+                        "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-colors",
+                        active ? "bg-primary text-primary-foreground" : "bg-brand-tint text-primary",
+                      )}
+                    >
+                      <p.icon className="h-5 w-5" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-baseline gap-2">
+                        <span className="font-display text-[15px] font-bold">{p.name}</span>
+                        <span className="text-[11px] font-medium text-muted-foreground">{p.points}</span>
+                      </span>
+                      <span className="mt-0.5 block truncate text-[13px] text-muted-foreground">
+                        {p.features.join(" · ")}
+                      </span>
+                    </span>
+                    <span
+                      className={cn(
+                        "flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition-all",
+                        active
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border bg-card text-transparent group-hover:border-primary/40",
+                      )}
+                    >
+                      <Check className="h-3.5 w-3.5" strokeWidth={3} />
+                    </span>
+                  </button>
+                );
+              })}
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground/80">
+                Free while in beta — pick what matches your scale; public pricing
+                is announced after the pilot cohort.
+              </p>
+            </div>
+          )}
+
+          {/* ── step 4 · password ── */}
+          {step === 3 && (
+            <div className="mt-7 grid gap-5">
+              <div className="space-y-2">
+                <Label htmlFor="ws-pass" className="flex items-center gap-1.5 text-[13px] font-semibold">
+                  <Lock className="h-3.5 w-3.5 text-primary/70" />
+                  Password
+                </Label>
+                <Input
+                  id="ws-pass"
+                  type="password"
+                  className={inputCls}
+                  placeholder="8+ characters"
+                  autoComplete="new-password"
+                  value={form.password}
+                  onChange={set("password")}
+                  autoFocus
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="ws-confirm" className="flex items-center gap-1.5 text-[13px] font-semibold">
+                  <Lock className="h-3.5 w-3.5 text-primary/70" />
+                  Confirm password
+                </Label>
+                <Input
+                  id="ws-confirm"
+                  type="password"
+                  className={inputCls}
+                  placeholder="Type it again"
+                  autoComplete="new-password"
+                  value={form.confirm}
+                  onChange={set("confirm")}
+                />
+                {form.confirm && form.password !== form.confirm && (
+                  <p className="text-xs font-medium text-destructive">Passwords don&apos;t match</p>
+                )}
+              </div>
+              <div className="rounded-xl bg-muted/50 px-4 py-3 text-[13px] leading-relaxed text-muted-foreground">
+                Signing up as <strong className="text-foreground">{form.email}</strong> for{" "}
+                <strong className="text-foreground">{form.businessName}</strong> ·{" "}
+                {plans.find((p) => p.slug === form.plan)?.name} plan
+              </div>
+            </div>
+          )}
+
           {error && (
-            <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive sm:col-span-2" role="alert">
+            <p className="mt-4 text-sm font-medium text-destructive" role="alert">
               {error}
             </p>
           )}
-          <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
-            <Button type="submit" size="lg" disabled={loading}>
-              {loading ? "Creating account…" : "Create workspace & start onboarding"}
-              <ArrowRight className="h-4 w-4" />
+
+          {/* wizard nav */}
+          <div className="mt-8 flex items-center justify-between">
+            {step > 0 ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setError(null);
+                  setStep(step - 1);
+                }}
+                className="h-11 rounded-full border-border/70 px-5 text-sm font-semibold"
+              >
+                <ArrowLeft className="h-4 w-4" /> Back
+              </Button>
+            ) : (
+              <span />
+            )}
+            <Button
+              type="submit"
+              disabled={!stepValid || loading}
+              className="h-11 rounded-full bg-primary px-6 text-sm font-semibold shadow-md shadow-primary/25 transition-all hover:bg-primary/90 active:scale-[0.98] disabled:opacity-45"
+            >
+              {loading
+                ? "Creating your workspace…"
+                : step === 3
+                  ? "Create workspace"
+                  : "Continue"}
+              {!loading && <ArrowRight className="h-4 w-4" />}
             </Button>
-            <p className="text-sm text-muted-foreground">
+          </div>
+
+          {step < 3 && (
+            <p className="mt-5 text-center text-[13px] text-muted-foreground">
               Already have an account?{" "}
-              <Link href="/login" className="font-medium text-primary underline">
+              <Link href="/login" className="font-semibold text-primary hover:underline">
                 Sign in
               </Link>
             </p>
-          </div>
+          )}
         </form>
       </CardContent>
     </Card>

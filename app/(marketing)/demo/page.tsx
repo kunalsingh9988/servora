@@ -60,7 +60,15 @@ export default function DemoPage() {
         nothing is charged or sent.
       </p>
 
-      <DemoSetup />
+      <div className="relative mt-2 rounded-[2rem] bg-gradient-to-br from-brand-tint via-background to-brand-lavender/25 p-3 sm:p-6">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 rounded-[2rem] bg-[radial-gradient(ellipse_at_top_right,rgba(161,149,251,0.25),transparent_60%)]"
+        />
+        <div className="relative">
+          <DemoSetup />
+        </div>
+      </div>
 
       <p className="mt-10 text-sm font-semibold uppercase tracking-widest text-muted-foreground">
         Or explore every interface

@@ -11,6 +11,8 @@ create table if not exists tenants (
   trading_name text not null,
   status text not null default 'TRIAL',
   city text,
+  phone text,
+  plan text not null default 'pilot',
   created_at timestamptz not null default now()
 );
 
@@ -158,7 +160,8 @@ $$;
 -- and INSERT…RETURNING requires it), and is idempotent per user.
 create or replace function public.provision_tenant(
   p_slug text, p_trading_name text, p_city text,
-  p_outlet_name text, p_owner_name text
+  p_outlet_name text, p_owner_name text,
+  p_phone text default null, p_plan text default 'pilot'
 ) returns uuid
 language plpgsql security definer
 set search_path = public
@@ -172,7 +175,7 @@ begin
   select tenant_id into v_existing from tenant_members where user_id = auth.uid() limit 1;
   if v_existing is not null then return v_existing; end if;
 
-  insert into tenants (slug, trading_name, city) values (p_slug, p_trading_name, p_city) returning id into v_tenant;
+  insert into tenants (slug, trading_name, city, phone, plan) values (p_slug, p_trading_name, p_city, p_phone, coalesce(p_plan, 'pilot')) returning id into v_tenant;
   insert into tenant_members (tenant_id, user_id, role, full_name) values (v_tenant, auth.uid(), 'OWNER', p_owner_name);
   insert into outlets (tenant_id, name, city) values (v_tenant, p_outlet_name, p_city);
   return v_tenant;

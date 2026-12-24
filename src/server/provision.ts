@@ -32,6 +32,8 @@ export async function ensureProvisioned() {
     business_name?: string;
     outlet_name?: string;
     city?: string;
+    phone?: string;
+    plan?: string;
   };
   const businessName = meta.business_name?.trim() || "My Restaurant";
   const outletName = meta.outlet_name?.trim() || "Main outlet";
@@ -48,6 +50,8 @@ export async function ensureProvisioned() {
     p_city: city,
     p_outlet_name: outletName,
     p_owner_name: meta.owner_name?.trim() || null,
+    p_phone: meta.phone?.trim() || null,
+    p_plan: meta.plan?.trim() || "pilot",
   });
   if (error || !tenantId) return null;
   return tenantId as string;
