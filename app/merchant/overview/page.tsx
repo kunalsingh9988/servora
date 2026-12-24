@@ -12,7 +12,6 @@ import { PageHeader } from "@/components/layout/page-header";
 import { ProfileField } from "@/components/merchant/profile-field";
 import { ProfileGate } from "@/components/merchant/profile-gate";
 import { WorkspaceWelcome } from "@/components/merchant/workspace-welcome";
-import { ProductTour } from "@/components/ops/product-tour";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { OrderCard } from "@/components/ops/order-card";
